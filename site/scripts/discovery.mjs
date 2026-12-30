@@ -53,13 +53,22 @@ try {
   }
   await page.type("#subject-filter", "daycare");
   assert.equal(await page.$$eval('[data-subject-row]:not(.sorted-hidden) a', links => links.map(a => a.textContent).join()), "Day care");
+  const visibleSubjects = () => page.$$eval("[data-subject-row]", rows => rows
+    .filter(row => row.getClientRects().length > 0)
+    .map(row => row.querySelector("a").textContent));
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewport({ width, height: 900 });
+    assert.deepEqual(await visibleSubjects(), ["Day care"], `only matching subjects are visibly rendered at ${width}px`);
+  }
   assert.equal(new URL(page.url()).searchParams.get("subject"), "daycare");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.getElementById("subject-filter").value === "daycare");
   assert.equal(await page.$$eval('[data-subject-row]:not(.sorted-hidden) a', links => links.map(a => a.textContent).join()), "Day care");
+  assert.deepEqual(await visibleSubjects(), ["Day care"], "filtered subjects remain hidden after reload");
   await page.goto(origin + "/bills/", { waitUntil: "domcontentloaded" });
   await page.goBack({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.getElementById("subject-filter").value === "daycare");
+  assert.deepEqual(await visibleSubjects(), ["Day care"], "filtered subjects remain hidden after back navigation");
   await page.click('[data-filter-clear="subject-filter"]');
   assert.equal(new URL(page.url()).searchParams.has("subject"), false);
   assert.equal(await page.$$eval("[data-subject-row].sorted-hidden", rows => rows.length), 0);
