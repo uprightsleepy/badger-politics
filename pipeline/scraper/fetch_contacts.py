@@ -1,6 +1,6 @@
 """Official Capitol office contacts for sitting members (docs.legis).
 
-Usage: python -m scraper.fetch_contacts [--refresh]
+Usage: python -m scraper.fetch_contacts [--refresh] [--as-of YYYY-MM-DD]
 
 Cache official office contacts from member-page URLs in the people files;
 --refresh refetches. Check the email's chamber prefix; roster email is a fallback.
@@ -8,13 +8,17 @@ Cache official office contacts from member-page URLs in the people files;
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import re
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 
 from scraper.http import save_json, session
+from scraper.scrape import legislative_year
 
 PEOPLE_DIR = Path(__file__).resolve().parents[1] / "_data" / "people" / "wi"
 DATA_DIR = Path(__file__).resolve().parents[1] / "_data" / "contacts"
@@ -49,7 +53,11 @@ def parse_page(html: str) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    refresh = "--refresh" in argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--as-of", default=datetime.now(UTC).date().isoformat())
+    args = parser.parse_args(argv)
+    year = legislative_year(args.as_of)
     pages_dir = DATA_DIR / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
     http = session()
@@ -58,19 +66,22 @@ def main(argv: list[str]) -> int:
     failures = []
     for path in sorted(PEOPLE_DIR.glob("*.yml")):
         member = yaml.safe_load(path.read_text(encoding="utf-8"))
-        links = [
+        links = {
             link["url"] for link in member.get("links", [])
-            if "/2025/legislators/" in link.get("url", "")
-        ]
-        if not links:
-            failures.append(f"{member['name']}: no 2025 docs.legis link")
+            if re.fullmatch(rf"https://docs\.legis\.wisconsin\.gov/{year}/legislators/"
+                            r"(?:assembly|senate)/[A-Za-z0-9_-]+/?", link.get("url", ""))
+        }
+        if len(links) != 1:
+            failures.append(f"{member['name']}: expected one {year} docs.legis member link")
             continue
-        url = links[0]
-        cache = pages_dir / f"{url.rstrip('/').rsplit('/', 1)[-1]}.html"
-        if refresh or not cache.exists():
+        url = next(iter(links))
+        cache = pages_dir / f"{hashlib.sha256(url.encode()).hexdigest()}.html"
+        if args.refresh or not cache.exists():
             response = http.get(url, timeout=60)
             response.raise_for_status()
-            cache.write_text(response.text, encoding="utf-8")
+            pending = cache.with_suffix(".tmp")
+            pending.write_text(response.text, encoding="utf-8")
+            pending.replace(cache)
         parsed = parse_page(cache.read_text(encoding="utf-8"))
 
         # Check the official page's chamber; roster contacts can be stale.

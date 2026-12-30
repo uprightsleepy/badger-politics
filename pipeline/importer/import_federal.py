@@ -22,7 +22,7 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 # the same rule that names state legislators' pages, accents folded
@@ -194,6 +194,28 @@ YEA_CASTS = {"Yea", "Aye", "Guilty"}
 NAY_CASTS = {"Nay", "No", "Not Guilty"}
 
 
+def house_vacated(root: ET.Element) -> bool:
+    md = root.find("vote-metadata")
+    return (root.tag == "rollcall-vote" and md is not None
+            and root.find("vote-data") is not None
+            and not root.findall("vote-data/recorded-vote")
+            and md.findtext("vote-desc", "").startswith("This vote was vacated")
+            and bool(md.findtext("vote-correction", "").strip()))
+
+
+def house_identity(root: ET.Element, year: int, number: int):
+    if (root.tag != "rollcall-vote"
+            or int(root.findtext("vote-metadata/rollcall-num", "")) != number):
+        raise ValueError("House vote identity differs from the requested record")
+    day = date.fromisoformat(parse_house_date(root.findtext("vote-metadata/action-date", "")))
+    # Outgoing sessions can vote through January 3 in the following year.
+    if not date(year, 1, 1) <= day <= date(year + 1, 1, 3):
+        raise ValueError("House vote date differs from the requested year")
+    if (int(root.findtext("vote-metadata/congress", "")) != (year - 1789) // 2 + 1
+            or root.findtext("vote-metadata/session") != ("1st" if year % 2 else "2nd")):
+        raise ValueError("Invalid House congressional period")
+
+
 def import_house_votes(conn, data_dir: Path) -> tuple[int, int, int]:
     votes = records = vacated = 0
     house_dir = data_dir / "house"
@@ -207,6 +229,12 @@ def import_house_votes(conn, data_dir: Path) -> tuple[int, int, int]:
         # the official record itself declares it void, so there is
         # nothing to attribute and nothing honest to display
         if not root.findall("vote-data/recorded-vote"):
+            if not house_vacated(root):
+                raise ValueError(f"{path.name}: positions missing without official vacatur")
+            match = re.fullmatch(r"roll_(\d{4})_(\d+)\.xml", path.name)
+            if not match:
+                raise ValueError(f"{path.name}: invalid House archive filename")
+            house_identity(root, *map(int, match.groups()))
             vacated += 1
             continue
         congress = int(text(md.find("congress")))

@@ -12,7 +12,13 @@ on:
       month:
         type: string
         default: ""
+      collection_only:
+        type: boolean
+        default: false
     outputs:
+      complete:
+        description: "Full stage checkpoint exists; collector receipts alone are insufficient"
+        value: ${{ jobs.stage.outputs.complete }}
       months:
         description: "Frozen committee month plan"
         value: ${{ jobs.stage.outputs.months }}
@@ -29,13 +35,21 @@ jobs:
     environment: nightly-parser
     runs-on: ubuntu-24.04
     timeout-minutes: 330
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        unit: ${{ fromJSON(inputs.stage == 'legislature' && '[0,1,2,3]' || inputs.stage == 'community' && '[0,1,2,3,4]' || inputs.stage == 'federal' && '[0,1,2]' || '[-1]') }}
     outputs:
+      complete: ${{ steps.restore.outputs.needed == 'false' || steps.checkpoint.outputs.complete == 'true' }}
       months: ${{ steps.plan.outputs.months }}
     env:
       STAGE: ${{ inputs.stage }}
       NIGHTLY_RUN_ID: ${{ inputs.resume_run || github.run_id }}
-      CYCLE: "2026"
+      CYCLE: ${{ vars.PIPELINE_CYCLE || '' }}
       FINANCE_MONTH: ${{ inputs.month }}
+      COLLECTOR_UNIT: ${{ matrix.unit }}
+      COLLECTION_ONLY: ${{ inputs.collection_only }}
       SOURCE_POLICY_REPORT: ${{ github.workspace }}/.private/policies/report.json
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -59,11 +73,20 @@ jobs:
       - name: Restore only this stage's inputs
         id: restore
         working-directory: pipeline
-        run: uv run --locked python -m nightly restore --stage "$STAGE"
+        run: |
+          if [ "$COLLECTION_ONLY" = "true" ]; then
+            uv run --locked python -m nightly restore --stage "$STAGE" --collection-only
+          else
+            uv run --locked python -m nightly restore --stage "$STAGE"
+          fi
       - name: Restore checked source policies
         if: steps.restore.outputs.needed == 'true'
         working-directory: pipeline
-        run: uv run --locked python -m nightly.policies restore
+        run: uv run --locked python -m nightly.policies restore --scoped
+      - name: Restore compatible collector receipts
+        if: steps.restore.outputs.needed == 'true'
+        working-directory: pipeline
+        run: uv run --locked python -m nightly restore-progress --stage "$STAGE"
       - name: Install the separate pinned scraper CLI
         if: inputs.stage == 'legislature' && steps.restore.outputs.needed == 'true'
         run: |
@@ -85,7 +108,7 @@ jobs:
           # Read-only job token, so the roster listing is not rate-limited as an
           # anonymous call from a shared runner address (scraper/http.py).
           GITHUB_TOKEN: ${{ inputs.stage == 'legislature' && github.token || '' }}
-        run: uv run --locked python -m nightly run --stage "$STAGE"
+        run: uv run --locked python -m nightly run --stage "$STAGE" --unit "$COLLECTOR_UNIT"
       # GitHub's OIDC assertion is short-lived. Mint a NEW assertion after
       # the multi-hour step before uploading data or private diagnostics.
       - name: Refresh authentication after processing
@@ -94,14 +117,19 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_PARSER_SA }}
+      - name: Save completed collector units
+        if: always() && steps.restore.outputs.needed == 'true'
+        working-directory: pipeline
+        run: uv run --locked python -m nightly save-progress --stage "$STAGE"
       - name: Save completed stage
+        id: checkpoint
         if: success() && steps.restore.outputs.needed == 'true'
         working-directory: pipeline
-        run: uv run --locked python -m nightly checkpoint --stage "$STAGE"
+        run: uv run --locked python -m nightly checkpoint --stage "$STAGE" --if-ready
       - name: Save private diagnostics
         if: always() && steps.restore.outputs.needed == 'true'
         working-directory: pipeline
-        run: uv run --locked python -m nightly logs --stage "$STAGE"
+        run: uv run --locked python -m nightly logs --stage "$STAGE" --unit "$COLLECTOR_UNIT"
       - name: Plan sequential committee collection
         id: plan
         if: success() && inputs.stage == 'finance-audit'

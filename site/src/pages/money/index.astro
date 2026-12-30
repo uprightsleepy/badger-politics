@@ -13,33 +13,31 @@ const governors = campaigns.filter((c) => c.office === "Wisconsin governor").map
 const periods = moneyPeriods();
 const current = String(currentMoneyCycle());
 const pulledOn = meta().imported_at?.slice(0, 10);
-const missing = all.sitting - all.covered;
 ---
 <Base
-  title="Campaign money"
+  title="Campaign Money"
   description="Wisconsin campaign receipts and spending by reporting period, with available history and coverage gaps."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">Campaign money</h1>
+    <h1 class="t-display">Campaign Money</h1>
     <p class="sm:text-lead">
-      Who gives to Wisconsin's state lawmakers and governor candidates, from the campaign finance
-      reports filed with the Wisconsin Ethics Commission.
-    </p>
-    <p class="text-small text-granite">
-      {missing > 0
-        ? `We have receipts for ${all.covered.toLocaleString()} of the ${all.sitting.toLocaleString()} sitting legislators, so totals, rankings and party totals cover those ${all.covered.toLocaleString()}. A missing record doesn't mean no money was raised.`
-        : `We have receipts for all ${all.sitting.toLocaleString()} sitting legislators.`}
-      {" "}<a href="/about/#money" class="underline">How this data works</a>
+      Explore Wisconsin campaign receipts and spending, from reports filed with the Wisconsin Ethics Commission.
     </p>
   </header>
 
-  <div class="mt-7">
+  <nav aria-label="On this page" class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-small font-bold">
+    <a href="#governor-campaigns" class="inline-flex min-h-11 items-center underline">Governor</a>
+    <a href="#legislative-campaigns" class="inline-flex min-h-11 items-center underline">Legislature</a>
+    <a href="#understanding-totals" class="inline-flex min-h-11 items-center underline">About the Totals</a>
+  </nav>
+
+  <div class="mt-4 rounded-sheet border border-rule bg-white p-4 sm:p-5">
     <MoneyFilters fragmentBase="/money/views/" />
   </div>
 
   <section id="governor-campaigns" class="mt-10" aria-labelledby="governor-money">
-    <h2 id="governor-money" class="t-section">Governor campaigns</h2>
+    <h2 id="governor-money" class="t-section">Governor Campaigns</h2>
     <p class="mt-2 max-w-[47.5rem] text-small text-granite">
       Reported spending and receipts for the state campaign committees we track. This isn't every
       candidate, and federal campaigns and outside spending are separate. The legislative-office filter
@@ -47,16 +45,25 @@ const missing = all.sitting - all.covered;
     </p>
     {periods.map((period) => {
       const selected = governors.filter((c) => period.key === "all" || String(c.cycle) === period.key);
+      const comparisonMax = Math.max(0, ...selected.flatMap((c) => [c.totals?.receipts ?? 0, c.totals?.spending ?? 0]));
       return <div data-money-period={period.key} hidden={period.key !== current} data-pagefind-ignore={period.key !== current ? "all" : undefined}>
-        {selected.length ? <div class="mt-4 grid items-start gap-5 lg:grid-cols-2">
-          {selected.map((c) => <StateCampaignMoney campaign={c} title={c.candidate} />)}
-        </div> : <p class="mt-3">Governor campaign records aren't collected for {period.label.replace(" · Current", "")}. That's a gap in our records, not a sign of no money.</p>}
+        {selected.length ? <>
+          <div class="mt-4 grid items-start gap-5 lg:grid-cols-2">
+            {selected.map((c) => <StateCampaignMoney campaign={c} title={c.candidate} comparisonMax={comparisonMax} />)}
+          </div>
+          <p class="mt-3 text-small text-granite">The bars use the same dollar scale for the candidates shown. These are collected cycle totals, not lifetime totals or cash on hand. <a href="#understanding-totals" class="underline">Why Sunshine may show a different total</a></p>
+        </> : <p class="mt-3">Governor campaign records aren't collected for {period.label.replace(" · Current", "")}. That's a gap in our records, not a sign of no money.</p>}
       </div>;
     })}
   </section>
 
-  <section class="mt-12" aria-labelledby="legislative-money">
-    <h2 id="legislative-money" class="t-section">Legislative campaigns</h2>
+  <section id="legislative-campaigns" class="mt-12 border-t border-rule pt-8" aria-labelledby="legislative-money">
+    <h2 id="legislative-money" class="t-section">Legislative Campaigns</h2>
+    <p class="mt-2 max-w-[47.5rem] text-small text-granite">
+      We have receipts for <strong class="text-spruce">{all.covered.toLocaleString()} of {all.sitting.toLocaleString()} sitting legislators</strong>.
+      Totals, rankings and party totals cover those with collected records. A missing record doesn't mean no money was raised.
+      {" "}<a href="/about/#money" class="underline">How this data works</a>
+    </p>
     <p class="mb-6 mt-2 flex flex-wrap gap-x-6 gap-y-2">
       <a href="/money/committees/" class="font-bold underline" data-money-link>Every committee that gives to lawmakers</a>
       <a href="/money/independent/" class="font-bold underline">Outside spending, filing by filing</a>
@@ -70,11 +77,24 @@ const missing = all.sitting - all.covered;
     </div>
   </section>
 
-  <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
+  <section id="understanding-totals" class="mt-12 border-t border-rule pt-8" aria-labelledby="totals-heading">
+    <h2 id="totals-heading" class="t-section">Understanding the Totals</h2>
+    <div class="mt-4 grid gap-6 lg:grid-cols-2">
+      <div>
+        <h3 class="t-question">Why Sunshine’s Total May Be Higher</h3>
+        <p class="mt-2 text-small">Sunshine’s registrant overview adds up the committee’s activity across all available years. Here, each governor card covers only the two years printed beside its totals. To compare, add those same two years in Sunshine’s “Year Over Year Contributions” and “Year Over Year Disbursements” tabs.</p>
+      </div>
+      <div>
+        <h3 class="t-question">A Campaign Cycle Is Not a Lifetime Total</h3>
+        <p class="mt-2 text-small">“All available history” shows the governor campaign cycles we track, not every year of those committees’ activity. An election result describes the named race; it does not explain the effect of campaign money on the result.</p>
+      </div>
+    </div>
+  <p class="mt-6 max-w-[47.5rem] text-small text-granite">
     Reported receipts include loans, transfers, refunds and in-kind support; they don't show cash on hand.
     Our history starts no earlier than July 2008 and may have gaps. Committee donors are grouped by the
     Commission's entity ID; individual donors are counted together. From the
     {" "}<a href="https://campaignfinance.wi.gov" class="underline">Wisconsin Ethics Commission</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
     {" "}<a href="/about/#money" class="underline">Full methodology</a>
   </p>
+  </section>
 </Base>

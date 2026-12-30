@@ -10,11 +10,13 @@ export interface MoneyRowData {
   suffix?: string;
   meta?: string;
   amount: number;
+  /** A different comparison unit, such as legislators reached. */
+  comparison?: number;
   /** Show the organization's logo or monogram beside the name. */
   logoId?: number | null;
 }
-interface Props { r: MoneyRowData; n: number; ranked: boolean }
-const { r, n, ranked } = Astro.props;
+interface Props { r: MoneyRowData; n: number; ranked: boolean; barPercent?: number }
+const { r, n, ranked, barPercent } = Astro.props;
 ---
 <li class="flex items-start gap-3 border-t border-rule py-2.5">
   {ranked && <span class="w-6 shrink-0 pt-0.5 text-right text-small tabular-nums text-granite">{n}<span class="sr-only">.</span></span>}
@@ -27,5 +29,8 @@ const { r, n, ranked } = Astro.props;
       {r.meta && <span class="block text-small text-granite">{r.meta}</span>}
     </span>
     <span class="ml-auto shrink-0 font-display font-bold tabular-nums">{fmtMoney(r.amount)}</span>
+    {barPercent !== undefined && <span data-money-bar class="mt-2 h-1.5 basis-full overflow-hidden rounded-full bg-fog" aria-hidden="true">
+      <span class="block h-full bg-lake" style={`width:${barPercent}%`}></span>
+    </span>}
   </span>
 </li>

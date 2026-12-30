@@ -26,6 +26,10 @@ on:
         type: choice
         options: [badgerpolitics-prod, badgerpolitics-dev]
         default: badgerpolitics-prod
+      candidate:
+        description: "Verified dev run-attempt ID to promote (required for production)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +38,7 @@ env:
   SNAPSHOT_BUCKET: badgerpolitics-prod-snapshots
   # Automatic releases have no target input and always land on dev.
   TARGET: ${{ inputs.target || 'badgerpolitics-dev' }}
+  RELEASE_REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   validate:
@@ -48,6 +53,8 @@ jobs:
         (github.event.workflow_run.event == 'schedule' ||
          github.event.workflow_run.event == 'workflow_dispatch')))
     uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
   deploy:
     name: build, verify, release
@@ -80,6 +87,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -96,36 +104,31 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
-      - name: Resolve the newest snapshot
-        id: snap
-        run: |
-          set -euo pipefail
-          latest=$(gcloud storage ls "gs://${SNAPSHOT_BUCKET}/snapshots/*.sqlite.gz" \
-                   | sort | tail -1)
-          if [ -z "$latest" ]; then
-            echo "::error::no snapshot in gs://${SNAPSHOT_BUCKET}/snapshots/"
-            exit 1
-          fi
-          generation=$(gcloud storage objects describe "$latest" --format='value(generation)')
-          [[ "$generation" =~ ^[0-9]+$ ]]
-          echo "object=${latest}#${generation}" >> "$GITHUB_OUTPUT"
-          echo "Using ${latest}#${generation}"
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Install release protocol dependencies
+        run: uv sync --locked --project pipeline
 
-      # PRs can read Actions caches. Fetch the raw DB from private GCS,
-      # pinned to the resolved generation to reject intervening replacement.
-      - name: Download the snapshot
+      - name: Resolve the accepted snapshot by execution
+        if: env.TARGET == 'badgerpolitics-dev'
+        id: snap
+        working-directory: pipeline
         env:
-          SNAPSHOT_OBJECT: ${{ steps.snap.outputs.object }}
+          PARSER_RUN: ${{ github.event.workflow_run.id || '' }}
+          PARSER_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
         run: |
           set -euo pipefail
-          mkdir -p data
-          gcloud storage cp "$SNAPSHOT_OBJECT" data/wi.sqlite.gz
-          sha256sum data/wi.sqlite.gz >> "$GITHUB_STEP_SUMMARY"
+          execution=""
+          if [ -n "$PARSER_RUN" ]; then
+            execution="$PARSER_RUN-$PARSER_ATTEMPT"
+          fi
+          uv run --locked python -m nightly.release resolve --execution "$execution"
 
       - name: Expand the snapshot
+        if: env.TARGET == 'badgerpolitics-dev'
         run: gunzip -c data/wi.sqlite.gz > data/wi.sqlite
 
       - name: Confirm the database is intact
+        if: env.TARGET == 'badgerpolitics-dev'
         run: |
           set -euo pipefail
           # Reject corrupt downloads and empty or partial databases.
@@ -145,12 +148,14 @@ jobs:
       # Regenerate the linked API, feeds, and calendars from this same snapshot.
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - name: Generate the data products
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: pipeline
         run: |
           uv sync --locked
           bash ../.github/scripts/timed.sh data-products uv run python -m dataproducts.build ../data/wi.sqlite ../site/public/
 
       - name: Build every session
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: site
         env:
           BUILD_SESSIONS: all
@@ -159,21 +164,25 @@ jobs:
 
       # Pages already link these images; links.mjs fails any that are missing.
       - name: Render the share cards
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: site
         env:
           BROWSER_PATH: /usr/bin/google-chrome
         run: bash ../.github/scripts/timed.sh share-cards npm run build:cards
 
       - name: Build the complete search index
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: site
         run: bash ../.github/scripts/timed.sh pagefind npm run build:search
 
       # A Hosting release replaces the site; missing sessions would disappear.
       - name: Preflight — build completeness
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: site
         run: bash ../.github/scripts/timed.sh preflight node scripts/preflight.mjs
 
       - name: Verify the built site
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: site
         env:
           BROWSER_PATH: /usr/bin/google-chrome
@@ -199,13 +208,22 @@ jobs:
           fi
           exit $browser_failed
 
+      - name: Freeze the validated public artifacts
+        if: env.TARGET == 'badgerpolitics-dev'
+        working-directory: pipeline
+        run: uv run --locked python -m nightly.release prepare
+
       - name: Release
+        working-directory: pipeline
+        env:
+          CANDIDATE: ${{ inputs.candidate || '' }}
         run: |
-          bash .github/scripts/timed.sh release site/node_modules/.bin/firebase deploy \
-            --only hosting \
-            --project "$TARGET" \
-            --non-interactive \
-            --message "${GITHUB_SHA::8} via ${GITHUB_RUN_ID}"
+          set -euo pipefail
+          if [ "$TARGET" = "badgerpolitics-prod" ]; then
+            uv run --locked python -m nightly.release promote --target "$TARGET" --candidate "$CANDIDATE"
+          else
+            uv run --locked python -m nightly.release deploy
+          fi
 
       # Verify the released target serves the expected content and headers.
       - name: Smoke-test what is live
@@ -270,9 +288,21 @@ jobs:
       # deploy credentials and no contents: write; publish-downloads holds the
       # reverse and only ever sees these files.
       - name: Package the bulk downloads
-        if: env.TARGET == 'badgerpolitics-prod'
+        if: env.TARGET == 'badgerpolitics-dev'
         working-directory: pipeline
         run: uv run python -m dataproducts.bulk ../data/exports "$RUNNER_TEMP/bulk"
+
+      - name: Seal verified dev candidate or verify exact promotion
+        working-directory: pipeline
+        env:
+          CANDIDATE: ${{ inputs.candidate || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = "badgerpolitics-prod" ]; then
+            uv run --locked python -m nightly.release verify --target "$TARGET" --candidate "$CANDIDATE"
+          else
+            uv run --locked python -m nightly.release seal
+          fi
 
       - name: Hand the bulk downloads to the publishing job
         if: env.TARGET == 'badgerpolitics-prod'
@@ -287,8 +317,9 @@ jobs:
       - name: Roll back guidance
         if: failure()
         run: |
-          echo "::notice::If a release went out and is bad, roll back with:"
-          echo "::notice::site/node_modules/.bin/firebase hosting:rollback --project $TARGET"
+          echo "::notice::Inspect .private/release/deployment.json before recovery."
+          echo "::notice::Under exclusive deployment control: uv run --project pipeline python -m nightly.release rollback"
+          echo "::notice::Rollback refuses a newer live version and verifies restored artifact hashes."
 
       - name: Summarize stage timings
         if: always()

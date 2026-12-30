@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 /** How to take part in a committee hearing, start to finish. */
 import Base from "../../layouts/Base.astro";
 
@@ -40,12 +41,12 @@ const steps = [
 ---
 
 <Base
-  title="How to testify at a hearing"
+  title="How to Testify at a Hearing"
   description="A practical guide to testifying at a Wisconsin legislative committee hearing: finding hearings, appearance slips, speaking and written testimony."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">How to testify at a hearing</h1>
+    <h1 class="t-display">How to Testify at a Hearing</h1>
     <p class="sm:text-lead">
       Public hearings are where one person's voice carries the most weight in the Legislature. Committees
       hear from anyone who shows up, in the order they signed in. Here's how it works, start to finish.
@@ -61,7 +62,7 @@ const steps = [
       <li class="step">
         <span class="step-n figure" aria-hidden="true">{i + 1}</span>
         <div class="min-w-0 pb-8">
-          <h2 id={`step-${i + 1}`} class="t-question"><span class="sr-only">Step {i + 1}: </span>{s.title}</h2>
+          <h2 id={`step-${i + 1}`} class="t-question"><span class="sr-only">Step {i + 1}: </span>{titleCase(s.title)}</h2>
           <p class="mt-1.5">{s.body}</p>
           {s.links.length > 0 && (
             <ul class="mt-1 flex flex-wrap gap-x-5" role="list">

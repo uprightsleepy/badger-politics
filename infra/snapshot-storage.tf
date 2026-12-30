@@ -38,7 +38,7 @@ resource "google_storage_bucket" "snapshots" {
     }
     condition {
       age            = 7
-      matches_prefix = [local.parser_checkpoint_prefix]
+      matches_prefix = [local.parser_checkpoint_prefix, "release-candidates/"]
     }
   }
 

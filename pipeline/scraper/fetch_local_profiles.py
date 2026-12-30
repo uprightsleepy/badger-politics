@@ -60,11 +60,24 @@ def roster_profiles(page: str, spec: dict) -> dict:
     cards = tree.xpath("//div[@class='row'][div/h2]" if directory
                        else "//div[@class='alderperson']")
     members = []
+    vacancies = []
     for card in cards:
         heading = card.xpath(".//h2" if directory else "./h3")
         if len(heading) != 1:
             continue
         text = " ".join(heading[0].itertext()).strip()
+        if spec.get("tenant") == "cityofappleton" and text.casefold() == "vacant seat":
+            # The heading omits the district. Use only this card's official link,
+            # without requesting the detail page or attributing an old portrait.
+            links = card.xpath(".//a/@href")
+            district = re.fullmatch(
+                r"https://appletonwi\.gov/government/district_([1-9]\d*)\.php",
+                urljoin(base, links[0]),
+            ) if len(links) == 1 else None
+            if not district:
+                raise ValueError("cityofappleton: incomplete profile roster")
+            vacancies.append(int(district[1]))
+            continue
         seat = re.search(r"\bDistrict\s+(\d+)\b", text)
         if not seat:
             continue
@@ -80,10 +93,13 @@ def roster_profiles(page: str, spec: dict) -> dict:
         if image and not portrait_url(image, spec["profile_url"]):
             image = None
         members.append({"name": name, "seat": int(seat[1]), "image": image})
-    if (len(members) != spec["seats"]
-            or {m["seat"] for m in members} != set(range(1, spec["seats"] + 1))):
+    seats = [m["seat"] for m in members] + vacancies
+    if sorted(seats) != list(range(1, spec["seats"] + 1)):
         raise ValueError(f"{spec['tenant']}: incomplete profile roster")
-    return {"page": spec["profile_url"], "members": members}
+    roster = {"page": spec["profile_url"], "members": members}
+    if vacancies:
+        roster["vacant_seats"] = sorted(vacancies)
+    return roster
 
 
 def milwaukee_district(http: requests.Session, n: int) -> dict | None:

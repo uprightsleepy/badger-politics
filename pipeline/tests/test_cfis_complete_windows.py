@@ -75,7 +75,7 @@ def test_smaller_pages_recover_every_row_and_field(kind, count):
 def test_complete_default_listing_does_not_add_retries(kind, count):
     complete = rows(count)
     pages = paged(complete, 1000)
-    http = FakeHttp(pages, counts=(count,))
+    http = FakeHttp(pages, counts=(count, count))
     actual, _ = collect(kind, http)
     assert len(actual) == count
     assert all(p["take"] == 1000 for p in page_requests(http))
@@ -95,6 +95,23 @@ def test_changed_count_during_recovery_requires_another_complete_fetch(kind):
     http = FakeHttp([{"results": rows(n)} for n in (1, 2, 3)], counts=(2, 2, 3, 3, 3))
     actual, _ = collect(kind, http)
     assert [row["id"] for row in actual] == [1, 2, 3]
+    assert not http.pages and not http.counts
+
+
+@pytest.mark.parametrize("kind", ["receipts", "committees"])
+def test_changed_count_on_first_complete_scan_requires_a_stable_refetch(kind):
+    http = FakeHttp([{"results": rows(1)}, {"results": rows(2)}], counts=(1, 2, 2, 2))
+    actual, _ = collect(kind, http)
+    assert [row["id"] for row in actual] == [1, 2]
+    assert not http.pages and not http.counts
+
+
+@pytest.mark.parametrize("kind", ["receipts", "committees"])
+def test_continuously_growing_complete_scans_stop_after_bounded_retries(kind):
+    http = FakeHttp([{"results": rows(n)} for n in (1, 2, 3)], counts=(1, 2, 2, 3, 3, 4))
+    with pytest.raises(RuntimeError, match="CFIS drift"):
+        collect(kind, http)
+    assert len(page_requests(http)) == 3
     assert not http.pages and not http.counts
 
 

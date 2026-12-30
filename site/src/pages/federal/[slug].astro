@@ -61,7 +61,7 @@ const source = senate
 
     <aside class="f-rail flex flex-col gap-4" data-pagefind-ignore>
       <section class="sheet flex flex-col gap-3 p-5" aria-labelledby="glance-heading">
-        <h2 id="glance-heading" class="t-question text-[1.1875rem]">At a glance</h2>
+        <h2 id="glance-heading" class="t-question text-[1.1875rem]">At a Glance</h2>
         {now && (
           <p>
             Missed <span class="figure">{now.missed.toLocaleString()}</span> of {now.total.toLocaleString()} roll calls
@@ -82,7 +82,7 @@ const source = senate
     <div class="f-body flex max-w-[47.5rem] flex-col gap-12">
       {race && (
         <section class="flex flex-col gap-2" aria-labelledby="ballot-heading">
-          <h2 id="ballot-heading" class="t-section">On the ballot November 3, 2026</h2>
+          <h2 id="ballot-heading" class="t-section">On the Ballot November 3, 2026</h2>
           <p>
             {race.retiring && <><strong>Open seat.</strong> {member.name} {general ? "isn't on the November ballot" : "isn't seeking reelection"}. </>}
             {race.candidates.length > 0
@@ -95,7 +95,7 @@ const source = senate
       )}
 
       <section class="flex flex-col gap-3" aria-labelledby="votes-heading">
-        <h2 id="votes-heading" class="t-section">How they vote</h2>
+        <h2 id="votes-heading" class="t-section">How They Vote</h2>
         {votes.length === 0 ? <p>No roll calls are recorded for {member.name} yet.</p> : <p>
           Our records cover {votes.length.toLocaleString()} {senate ? "Senate" : "House"} roll calls since
           {" "}{sinceYear}. {member.name} didn't vote in <span class="figure">{missed.toLocaleString()}</span> of them
@@ -126,7 +126,7 @@ const source = senate
 
       {recent.length > 0 && (
         <section aria-labelledby="latest-heading">
-          <h2 id="latest-heading" class="t-section">Latest roll calls</h2>
+          <h2 id="latest-heading" class="t-section">Latest Roll Calls</h2>
           <p class="mt-2 text-small text-granite">Newest first. Each links to the chamber's official record.</p>
           <div class="mt-3">
             <MoreRows rest={Math.max(0, recent.length - SHOWN)} label="latest roll calls">

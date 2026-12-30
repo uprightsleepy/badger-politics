@@ -6,6 +6,94 @@ import type { MoneyBounds } from "./money-periods.ts";
 import { subjectDisplay, subjectSlug } from "./subjects.ts";
 import { voteChar } from "./agreement.ts";
 
+/** Source action dates, never the timestamp of the static build. */
+export const billSitemapDates = once((): Map<string, string> => {
+  const rows = prep("SELECT session_id, identifier, latest_action_date FROM bills" +
+    " WHERE source != 'legiscan' AND latest_action_date IS NOT NULL").all() as
+    { session_id: string; identifier: string; latest_action_date: string }[];
+  return new Map(rows.map((r) => {
+    const date = r.latest_action_date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+      throw new Error(`Invalid bill action date: ${r.session_id}/${r.identifier}`);
+    }
+    return [`/bills/${r.session_id}/${r.identifier.replace(/\s+/g, "").toLowerCase()}/`, date];
+  }));
+});
+
+export interface Activity {
+  id: string; date: string; kind: "State" | "Congress" | "Councils";
+  title: string; detail: string; href: string; source: string | null;
+  session_id?: string; identifier?: string;
+}
+
+/** Group related actions by bill and day; dates describe events, never imports.
+ * Campaign transactions deliberately have a separate reader and page. */
+export const governmentActivity = memoBy((through: string): Activity[] => {
+  const sessions = builtSessions().map((s) => s.id);
+  const rows: Activity[] = sessions.length ? (prep(`
+    SELECT 'bill:' || b.id || ':' || substr(a.date,1,10) AS id,
+      substr(a.date,1,10) AS date, 'State' AS kind, b.session_id, b.identifier,
+      b.identifier || ': ' || COALESCE(b.title,'Bill action') AS title,
+      group_concat(DISTINCT a.description) AS detail,
+      '/bills/' || b.session_id || '/' || lower(replace(b.identifier,' ','')) || '/' AS href,
+      CASE WHEN b.source='legiscan' OR MAX(a.source='legiscan') THEN 'legiscan' ELSE b.source END AS source
+    FROM (
+      SELECT bill_id,date,description,NULL AS source FROM actions
+      UNION ALL
+      SELECT bill_id,date,COALESCE(motion,'Vote') || ': ' || COALESCE(result,'Result not recorded')
+        || ' — ' || COALESCE(yes_count,'not recorded') || ' yes, ' || COALESCE(no_count,'not recorded') || ' no', source
+      FROM vote_events
+    ) a JOIN bills b ON b.id=a.bill_id
+    WHERE b.session_id IN (${sessions.map(() => '?').join(',')})
+      AND length(a.date)>=10 AND substr(a.date,1,10)<=?
+    GROUP BY b.id, substr(a.date,1,10)`).all(...sessions, through) as Activity[]) : [];
+  if (hasTable('federal_votes')) rows.push(...prep(`
+    SELECT 'federal:' || id AS id, substr(date,1,10) AS date, 'Congress' AS kind,
+      CASE lower(chamber) WHEN 'house' THEN 'House' WHEN 'senate' THEN 'Senate' ELSE chamber END
+        || ' Roll Call ' || number || ': ' || COALESCE(title,question,'Vote') AS title,
+      COALESCE(result,'Result not recorded') || ' — ' || yeas || ' yeas, ' || nays || ' nays' AS detail,
+      source_url AS href, NULL AS source
+    FROM federal_votes v WHERE substr(date,1,10)<=? AND v.id IN
+      (SELECT DISTINCT vote_id FROM federal_vote_records WHERE state='WI')
+    `).all(through) as Activity[]);
+  if (hasTable('local_events')) rows.push(...prep(`
+    SELECT 'local:' || e.tenant || ':' || e.event_id AS id,
+      substr(e.date,1,10) AS date, 'Councils' AS kind,
+      b.city || ': Council Meeting Record' AS title,
+      'Minutes: ' || COALESCE(e.minutes_status,'status not recorded') AS detail,
+      e.insite_url AS href, NULL AS source
+    FROM local_events e JOIN local_bodies b ON b.tenant=e.tenant
+    WHERE substr(e.date,1,10)<=?`).all(through) as Activity[]);
+  return rows.sort((a,b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+});
+
+/** Recipient/day summaries only: no individual identity leaves this query. */
+export const recentCampaignReceipts = (through: string) => prep(`
+  SELECT c.date, c.committee_entity_id, p.name, COUNT(*) AS count, SUM(c.amount) AS amount
+  FROM contributions c JOIN people p ON p.id=c.person_id
+  WHERE length(c.date)=10 AND c.date<=?
+  GROUP BY c.date,c.committee_entity_id,c.person_id
+  ORDER BY c.date DESC,c.committee_entity_id,c.person_id LIMIT 100
+`).all(through) as { date: string; committee_entity_id: number; name: string; count: number; amount: number }[];
+
+/** Recent recipient/day totals; donor identities never enter the public home data. */
+export const campaignReceiptDays = (personId: string, through: string) => prep(`
+  SELECT date, committee_entity_id, COUNT(*) AS count, SUM(amount) AS amount
+  FROM contributions WHERE person_id=? AND length(date)=10 AND date<=?
+  GROUP BY date,committee_entity_id ORDER BY date DESC,committee_entity_id LIMIT 30
+`).all(personId, through) as { date: string; committee_entity_id: number; count: number; amount: number }[];
+
+export const sponsoredActivity = (personId: string, through: string) => {
+  const sessions = builtSessions().map((s) => s.id);
+  if (!sessions.length) return [];
+  return prep(`SELECT b.* FROM bills b WHERE b.id IN
+    (SELECT s.bill_id FROM sponsorships s WHERE s.person_id=?)
+    AND COALESCE(b.source,'')!='legiscan' AND b.session_id IN (${sessions.map(() => '?').join(',')})
+    AND length(b.latest_action_date)>=10 AND substr(b.latest_action_date,1,10)<=?
+    ORDER BY b.latest_action_date DESC,b.id LIMIT 20`).all(personId,...sessions,through) as Bill[];
+};
+
 export interface Session {
   id: string;
   identifier: string;
@@ -305,7 +393,8 @@ export const sittingPeople = once(
  * preview and the paged record pages take slices, so counting and
  * slicing happen in SQLite and a build never holds a whole career in
  * memory. */
-export const personVotes = (personId: string, limit: number, offset = 0, { noLegiscan = false } = {}) =>
+export const personVotes = (personId: string, limit: number, offset = 0,
+  { noLegiscan = false, through = null, builtOnly = false }: { noLegiscan?: boolean; through?: string | null; builtOnly?: boolean } = {}) =>
   prep(
       // noLegiscan drops LegiScan's rows for the public JSON (lib/legiscan)
       `SELECT r.option, e.id AS vote_event_id, e.date, e.motion, e.result, e.source_url,
@@ -316,9 +405,11 @@ export const personVotes = (personId: string, limit: number, offset = 0, { noLeg
        JOIN bills b ON b.id = e.bill_id
        WHERE r.person_id = ?
          AND NOT (? AND 'legiscan' IN (COALESCE(e.source, ''), COALESCE(b.source, '')))
+         AND (? IS NULL OR (length(e.date) >= 10 AND substr(e.date, 1, 10) <= ?))
+         ${builtOnly ? `AND b.session_id IN (${builtSessions().map(() => "?").join(",")})` : ""}
        ORDER BY e.date DESC, e.id LIMIT ? OFFSET ?`,
     )
-    .all(personId, noLegiscan ? 1 : 0, limit, offset) as {
+    .all(personId, noLegiscan ? 1 : 0, through, through, ...(builtOnly ? builtSessions().map(s => s.id) : []), limit, offset) as {
     option: string;
     source: string | null;
     source_url: string | null;
@@ -393,9 +484,9 @@ export const personSponsorshipCount = (personId: string): number =>
         " WHERE s.person_id = ?",
     ).get(personId) as { n: number }).n;
 
-export const electionFor = memoBy((personId: string) => {
-  const row = prep("SELECT * FROM elections WHERE person_id = ?")
-    .get(personId) as
+function electionInPeriod(personId: string, cycle: number, exact: boolean) {
+  const row = prep(`SELECT * FROM elections WHERE person_id = ? AND cycle_year ${exact ? "=" : ">="} ? ORDER BY cycle_year LIMIT 1`)
+    .get(personId, cycle) as
     | {
         cycle_year: number;
         office: string;
@@ -413,11 +504,21 @@ export const electionFor = memoBy((personId: string) => {
       ballot_status: string;
     }[],
   };
-});
+}
 
-/** Sitting members whose seats are on the 2026 ballot: one race page each. */
+export const electionFor = memoBy((personId: string) =>
+  electionInPeriod(personId, Number(meta().elections_cycle ?? 0), false),
+);
+export const election2026For = memoBy((personId: string) => electionInPeriod(personId, 2026, true));
+
+/** Preserve 2026 race pages when their incumbents leave office. */
 export const races2026 = once((): Person[] =>
-  sittingPeople().filter((p) => electionFor(p.id)?.cycle_year === 2026 && p.district != null),
+  prep(`SELECT p.*, e.district AS district,
+          CASE e.office WHEN 'State Assembly' THEN 'lower' WHEN 'State Senate' THEN 'upper'
+            ELSE p.chamber END AS chamber
+        FROM elections e JOIN people p ON p.id=e.person_id
+        WHERE e.cycle_year=2026 AND e.district IS NOT NULL ORDER BY chamber, e.district`)
+    .all() as Person[],
 );
 
 /** Where a session's never-heard bills died: one group per committee,
@@ -515,14 +616,6 @@ const nameToId = once(() => {
 });
 export const personIdByName = (name: string | null): string | null =>
   name ? (nameToId().get(name) ?? null) : null;
-
-export const recentlyActedBills = (sessionIds: string[], limit = 8) =>
-  prep(
-      `SELECT * FROM bills WHERE session_id IN (${sessionIds.map(() => "?").join(",")})
-       AND classification = 'bill'
-       ORDER BY latest_action_date DESC LIMIT ?`,
-    )
-    .all(...sessionIds, limit) as Bill[];
 
 /** Every recorded action from `from` through `to`, newest first, on the
  * built sessions' bills; the bill's source rides along so a LegiScan row
@@ -1079,6 +1172,12 @@ const WINDOWED = `(
   SELECT c.* FROM contributions c
   WHERE (@inOffice = 0 OR ${IN_TERM}) AND c.date >= @start AND c.date <= @end
 ) c`;
+// Overview and donor reach describe today's legislators; individual profiles
+// and donor URL eligibility retain former members' complete receipt history.
+const SITTING_WINDOWED = `(
+  SELECT c.* FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+  WHERE p.current_role IN ('Representative', 'Senator')
+) c`;
 const NO_BOUNDS = { start: OPEN_START, end: OPEN_END, inOffice: 1 };
 
 const windowedAll = <T>(sql: string, extra: Record<string, unknown> = {}): T[] =>
@@ -1153,20 +1252,20 @@ interface CommitteeAgg {
 }
 // one committee aggregate serves the dollar ranking, the breadth
 // ranking, and the donor pages; callers sort and slice
-const COMMITTEE_AGG = `
+const committeeAggregation = (receipts: string) => `
   SELECT c.from_entity_id AS entityId, MAX(c.from_name) AS name,
          SUM(c.amount) AS total, COUNT(*) AS n,
          COUNT(DISTINCT c.person_id) AS recipients,
          MIN(c.date) AS first, MAX(c.date) AS last
-  FROM ${WINDOWED}
+  FROM ${receipts}
   WHERE c.from_type = 'Registrant' AND c.from_entity_id IS NOT NULL
   GROUP BY c.from_entity_id`;
 
-const partyTotals = (where: string, extra: Record<string, unknown> = {}) =>
+const partyTotals = (extra: Record<string, unknown> = {}) =>
   windowedAll<{ party: string | null; total: number; legislators: number }>(
     `SELECT p.party, COALESCE(SUM(c.amount), 0) AS total,
             COUNT(DISTINCT c.person_id) AS legislators
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id ${where}
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      GROUP BY p.party ORDER BY total DESC`,
     extra,
   );
@@ -1203,7 +1302,7 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
             COALESCE(SUM(CASE WHEN c.from_type = 'Individual' THEN amount ELSE 0 END), 0) AS individualTotal,
             COALESCE(SUM(CASE WHEN c.from_type = 'Individual' AND amount < 200 THEN amount ELSE 0 END), 0) AS smallDollarTotal,
             COALESCE(SUM(CASE WHEN c.from_type = 'Registrant' THEN amount ELSE 0 END), 0) AS committeeTotal
-     FROM ${WINDOWED}`,
+     FROM ${SITTING_WINDOWED}`,
     bounds,
   );
   const agg = committeeAggFor(bounds);
@@ -1217,13 +1316,13 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
   }>(
     `SELECT c.person_id AS id, p.name, p.party, p.chamber, p.district,
             SUM(c.amount) AS total, COUNT(*) AS n
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      GROUP BY c.person_id ORDER BY total DESC LIMIT 20`,
     bounds,
   );
   const topOccupations = windowedAll<{ occupation: string; total: number; n: number }>(
     `SELECT c.occupation AS occupation, SUM(c.amount) AS total, COUNT(*) AS n
-     FROM ${WINDOWED}
+     FROM ${SITTING_WINDOWED}
      WHERE c.from_type = 'Individual'
      AND c.occupation IS NOT NULL AND TRIM(c.occupation) != ''
      GROUP BY LOWER(TRIM(c.occupation)) ORDER BY total DESC LIMIT 10`,
@@ -1233,21 +1332,22 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
   return {
     ...summary, ...coverage(),
     topCommittees, widestCommittees, topLegislators,
-    byParty: partyTotals("", bounds), topOccupations,
+    byParty: partyTotals(bounds), topOccupations,
   };
 };
 
 // Share each period's donor aggregation across the overview and donor pages.
 const committeeAgg = memoBy((key: string) =>
-  windowedAll<CommitteeAgg>(COMMITTEE_AGG, JSON.parse(key)),
+  windowedAll<CommitteeAgg>(committeeAggregation(SITTING_WINDOWED), JSON.parse(key)),
 );
 const committeeAggFor = (bounds: MoneyBounds = {}) =>
   committeeAgg(JSON.stringify({ ...NO_BOUNDS, ...bounds }));
 
 /** Include full-history donors at $1,000 and retain existing donor URLs. */
 export const donorCommittees = once(() => {
-  const retained = new Set(committeeAggFor().filter((c) => c.total >= 1000).map((c) => c.entityId));
-  return committeeAggFor({ inOffice: 0 })
+  const allRecipients = committeeAggregation(WINDOWED);
+  const retained = new Set(windowedAll<CommitteeAgg>(allRecipients).filter((c) => c.total >= 1000).map((c) => c.entityId));
+  return windowedAll<CommitteeAgg>(allRecipients, { inOffice: 0 })
     .filter((c) => c.total >= 1000 || retained.has(c.entityId))
     .sort((a, b) => b.total - a.total);
 });
@@ -1270,7 +1370,7 @@ const donorDetails = memoBy((key: string) => {
     `SELECT c.from_entity_id AS entityId, c.person_id AS id, p.name, p.party, p.chamber, p.district,
             SUM(c.amount) AS total, COUNT(*) AS n,
             MIN(c.date) AS first, MAX(c.date) AS last
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      WHERE c.from_entity_id IS NOT NULL AND c.from_type = 'Registrant'
      GROUP BY c.from_entity_id, c.person_id ORDER BY total DESC`,
     bounds,
@@ -1280,7 +1380,7 @@ const donorDetails = memoBy((key: string) => {
   }>(
     `SELECT c.from_entity_id AS entityId, p.party, SUM(c.amount) AS total,
             COUNT(DISTINCT c.person_id) AS legislators
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      WHERE c.from_entity_id IS NOT NULL AND c.from_type = 'Registrant'
      GROUP BY c.from_entity_id, p.party ORDER BY total DESC`,
     bounds,

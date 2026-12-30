@@ -61,7 +61,7 @@ async function setup(t, response = async () => ({ json: async () => boundaries }
 
 test("resolves the original precise longitude/latitude and saves only tenant and district", async (t) => {
   const city = await setup(t);
-  assert.equal(await city.resolveCity(...point), undefined);
+  assert.deepEqual(await city.resolveCity(...point), { t: "synthetic-city", d: 7 });
   assert.deepEqual(city.savedCityDistrict(), { t: "synthetic-city", d: 7 });
   assert.deepEqual(city.writes, [["set", "bp-city-district", '{"t":"synthetic-city","d":7}']]);
   assert.equal(city.values.get("bp-district"), '{"ad":14,"sd":5}');
@@ -84,7 +84,7 @@ test("rejected boundary retrieval clears a stale city and allows the next lookup
     if (++attempts === 1) throw new Error("offline");
     return { json: async () => boundaries };
   });
-  assert.equal(await city.resolveCity(...point), undefined);
+  assert.equal(await city.resolveCity(...point), null);
   assert.equal(city.savedCityDistrict(), null);
   await city.resolveCity(...point);
   assert.deepEqual(city.savedCityDistrict(), { t: "synthetic-city", d: 7 });
@@ -93,7 +93,7 @@ test("rejected boundary retrieval clears a stale city and allows the next lookup
 
 test("an invalid boundary response clears the old city instead of keeping a stale result", async (t) => {
   const city = await setup(t, async () => ({ json: async () => { throw new SyntaxError("invalid JSON"); } }));
-  assert.equal(await city.resolveCity(...point), undefined);
+  assert.equal(await city.resolveCity(...point), null);
   assert.equal(city.savedCityDistrict(), null);
   assert.deepEqual(city.writes, [["remove", "bp-city-district"]]);
 });
@@ -110,7 +110,7 @@ test("a point in a polygon hole clears the old city", async (t) => {
 test("a failed save leaves the existing city and the lookup still finishes", async (t) => {
   const city = await setup(t);
   city.storage.setItem = () => { throw new Error("storage unavailable"); };
-  await city.resolveCity(...point);
+  assert.deepEqual(await city.resolveCity(...point), { t: "synthetic-city", d: 7 });
   assert.equal(city.values.get("bp-city-district"), '{"t":"old-city","d":2}');
   assert.deepEqual(city.writes, []);
 });

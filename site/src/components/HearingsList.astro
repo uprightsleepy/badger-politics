@@ -7,7 +7,7 @@ import { wisconsinToday } from "../lib/today";
 const today = wisconsinToday();
 const upcoming = upcomingHearings(today);
 const shown = upcoming.length ? upcoming : recentHearings(30);
-const heading = upcoming.length ? "Upcoming committee hearings" : "Recent committee hearings";
+const heading = upcoming.length ? "Upcoming Committee Hearings" : "Recent Committee Hearings";
 ---
 
 <section id="hearings" aria-labelledby="hearings-heading">
@@ -26,7 +26,7 @@ const heading = upcoming.length ? "Upcoming committee hearings" : "Recent commit
   </ul>
 
   <section class="mt-8 max-w-[47.5rem]" aria-labelledby="attending-heading">
-    <h3 id="attending-heading" class="t-question text-[1.1875rem]">Going to a hearing</h3>
+    <h3 id="attending-heading" class="t-question text-[1.1875rem]">Going to a Hearing</h3>
     <ul class="mt-2 flex list-disc flex-col gap-1.5 pl-5">
       <li>Hearings are open to everyone. You can watch without speaking.</li>
       <li>

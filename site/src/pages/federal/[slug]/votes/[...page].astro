@@ -32,7 +32,7 @@ const last = Math.min(page * PER_PAGE, all.length);
 ---
 
 <Base
-  title={`${member.name}: every ${chamber} roll call${page > 1 ? `, page ${page}` : ""}`}
+  title={`${member.name}: Every ${chamber} Roll Call${page > 1 ? `, Page ${page}` : ""}`}
   description={`Every U.S. ${chamber} roll call cast by ${member.name} of Wisconsin, from the ${chamber === "Senate" ? "Senate's" : "House Clerk's"} official records. Page ${page} of ${pages}.`}
   searchable={false}
   breadcrumbs={[
@@ -43,7 +43,7 @@ const last = Math.min(page * PER_PAGE, all.length);
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href={`/federal/${member.slug}/`} class="self-start text-small underline">{member.name}</a>
-    <h1 class="t-display">Every {chamber} roll call</h1>
+    <h1 class="t-display">Every {chamber} Roll Call</h1>
     <p class="sm:text-lead">
       {member.name}, {partyWord(member.party)}: {all.length.toLocaleString()} votes, newest first.
       {pages > 1 && ` This page has ${first.toLocaleString()} to ${last.toLocaleString()}.`}

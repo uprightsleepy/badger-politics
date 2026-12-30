@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import sqlite3
 import sys
 from pathlib import Path
 
 from importer.court_challenges import CURATION, curated
+from importer.elections import general_election_date
 from importer.import_wec import family_key, same_person
 from importer.roster import OPEN_END
 
@@ -62,7 +65,7 @@ def check_bill_counts(conn: sqlite3.Connection, counts_file: Path) -> list[str]:
     failures = []
     for session_id, prev_count in previous.items():
         now = current.get(session_id, 0)
-        floor = int(prev_count * (1 - TOLERANCE_FRACTION))
+        floor = math.ceil(prev_count * (1 - TOLERANCE_FRACTION))
         if now < floor:
             failures.append(
                 f"session {session_id}: bill count fell {prev_count} -> {now}"
@@ -443,6 +446,20 @@ def check_campaign_finance(conn: sqlite3.Connection) -> list[str]:
             if (bad := conn.execute(query).fetchone()[0])]
 
 
+def candidate_cycle(conn: sqlite3.Connection) -> int | None:
+    recorded = dict(conn.execute("SELECT key,value FROM meta"
+                                 " WHERE key IN ('wec_cycle','elections_cycle')"))
+    if "wec_cycle" not in recorded:
+        return conn.execute("SELECT MIN(cycle_year) FROM elections").fetchone()[0]
+    if any(not re.fullmatch(r"20\d[02468]", recorded.get(key, ""))
+           for key in ("wec_cycle", "elections_cycle")):
+        raise ValueError("WEC candidate/election cycle metadata is invalid")
+    cycle, upcoming = int(recorded["wec_cycle"]), int(recorded["elections_cycle"])
+    if upcoming not in (cycle, cycle + 2):
+        raise ValueError("WEC candidate records do not match the recorded election period")
+    return cycle
+
+
 def check_ballot(conn: sqlite3.Connection) -> list[str]:
     """After the primary, a November race has at most one candidate per party
     and every seat on the cycle carries the Commission's overlay: a primary
@@ -460,7 +477,16 @@ def check_ballot(conn: sqlite3.Connection) -> list[str]:
         " GROUP BY district, party HAVING COUNT(*) > 1").fetchall()
     failures += [f"House district {d}: two {p} candidates on the November ballot"
                  for d, p in doubled]
-    cycle = conn.execute("SELECT MIN(cycle_year) FROM elections").fetchone()[0]
+    try:
+        cycle = candidate_cycle(conn)
+    except ValueError as error:
+        return [*failures, str(error)]
+    unverified = conn.execute(
+        "SELECT p.name FROM elections e JOIN people p ON p.id=e.person_id"
+        " WHERE e.cycle_year > ? AND (e.source != 'manual' OR e.source IS NULL"
+        " OR e.on_ballot IS NOT NULL OR e.opponents_json IS NOT NULL)", (cycle,)).fetchall()
+    failures += [f"{name}: future ballot claims details beyond the {cycle} candidate records"
+                 for (name,) in unverified]
     for person, party, on_ballot, opponents, source in conn.execute(
         "SELECT p.name, p.party, e.on_ballot, e.opponents_json, e.source FROM elections e"
         " JOIN people p ON p.id = e.person_id WHERE e.cycle_year = ?", (cycle,),
@@ -495,11 +521,14 @@ def check_congress(conn: sqlite3.Connection) -> list[str]:
     """The Commission's House incumbents are the members serving on election
     day, district for district: a misread report can never put a race under
     the wrong member."""
-    cycle = conn.execute("SELECT MIN(cycle_year) FROM elections").fetchone()[0]
+    try:
+        cycle = candidate_cycle(conn)
+    except ValueError as error:
+        return [str(error)]
     races = dict(conn.execute("SELECT DISTINCT district, incumbent FROM congressional_races"))
     if not races or cycle is None:
         return []
-    election = f"{cycle}-11-03"
+    election = general_election_date(cycle)
     members = dict(conn.execute(
         "SELECT district, name FROM federal_members WHERE chamber = 'house'"
         " AND term_start <= ? AND ? < term_end", (election, election)))
@@ -560,7 +589,13 @@ def run_checks(db_path: Path, counts_file: Path) -> list[str]:
             current = dict(
                 conn.execute("SELECT session_id, COUNT(*) FROM bills GROUP BY session_id")
             )
-            counts_file.write_text(json.dumps(current, indent=1), encoding="utf-8")
+            previous = json.loads(counts_file.read_text(encoding="utf-8")) \
+                if counts_file.exists() else {}
+            for session, count in previous.items():
+                current[session] = max(count, current.get(session, 0))
+            pending = counts_file.with_suffix(".pending")
+            pending.write_text(json.dumps(current, indent=1), encoding="utf-8")
+            pending.replace(counts_file)
     finally:
         conn.close()
     return failures

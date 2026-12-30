@@ -17,7 +17,7 @@ DEFAULT_DEST = Path(__file__).resolve().parents[1] / "_data" / "people" / "wi-co
 
 def main(argv: list[str]) -> int:
     dest = Path(argv[0]) if argv else DEFAULT_DEST
-    count = fetch_github_dir(API_URL, dest)
+    count = fetch_github_dir(API_URL, dest, minimum=40)
     print(f"fetched {count} committee files -> {dest}")
     if count < 40:  # WI runs ~80 standing/joint committees; far fewer means breakage
         print(f"WARNING: expected ~80 committees, got {count}", file=sys.stderr)

@@ -35,14 +35,15 @@ const bienniumStart = once(() => {
   return sessions.length ? `${bienniumOf(sessions[0].id)}-01-01` : null;
 });
 
-const byId = new Map<string, RepSummary>();
+const byId = once(() => new Map<string, RepSummary>());
 /** Keyed by person id: profile pages and the endpoint hold different
  * row objects for the same member. */
 export const repSummary = (p: Person): RepSummary => {
-  const hit = byId.get(p.id);
+  const cache = byId();
+  const hit = cache.get(p.id);
   if (hit) return hit;
   const summary = build(p);
-  byId.set(p.id, summary);
+  cache.set(p.id, summary);
   return summary;
 };
 

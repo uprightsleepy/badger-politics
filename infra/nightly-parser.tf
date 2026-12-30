@@ -85,6 +85,29 @@ resource "google_storage_bucket_iam_member" "parser_snapshot_reader" {
   }
 }
 
+# Metadata-only permission protects current/previous archives against lifecycle
+# expiry. It grants no deletion or overwrite of archive contents.
+resource "google_project_iam_custom_role" "parser_retention" {
+  project     = local.prod_project
+  role_id     = "badgerParserRetention"
+  title       = "Parser recovery retention"
+  permissions = ["storage.objects.update"]
+}
+
+resource "google_storage_bucket_iam_member" "parser_retention" {
+  bucket = google_storage_bucket.snapshots.name
+  role   = google_project_iam_custom_role.parser_retention.name
+  member = "serviceAccount:${google_service_account.nightly_parser.email}"
+
+  condition {
+    title = "retain_parser_recovery_inputs"
+    expression = join(" || ", [
+      "resource.name.startsWith('${local.storage_object_prefix}${local.parser_checkpoint_prefix}runs/')",
+      "resource.name.startsWith('${local.storage_object_prefix}snapshots/')",
+    ])
+  }
+}
+
 # Replacing the pointer/lock requires delete as well as create. Keep that
 # power on exactly these control objects, never on data or the seed.
 resource "google_storage_bucket_iam_member" "parser_manifest_writer" {

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -90,24 +92,47 @@ def cached_page(http: requests.Session, url: str, cache_dir: Path) -> tuple[str,
     return response.text, False
 
 
-def fetch_github_dir(repo_path: str, dest: Path) -> int:
+def replace_directory(prepared: Path, dest: Path) -> None:
+    """Install a validated directory; retain the previous one until rename succeeds."""
+    # A failed restoration must survive the caller's temporary-directory cleanup.
+    previous = dest.with_name(dest.name + ".previous")
+    if previous.exists():
+        raise FileExistsError(previous)
+    try:
+        if dest.exists():
+            dest.rename(previous)
+        prepared.rename(dest)
+    except BaseException:
+        if previous.exists() and not dest.exists():
+            previous.rename(dest)
+        raise
+    if previous.exists():
+        shutil.rmtree(previous)
+
+
+def fetch_github_dir(repo_path: str, dest: Path, *, minimum: int = 1) -> int:
     """Download every .yml file in a GitHub contents directory."""
     http = session()
     listing_url = f"{repo_path}?per_page=1000"
     listing = http.get(listing_url, timeout=30, headers=github_api_headers(listing_url))
     listing.raise_for_status()
     entries = [e for e in listing.json() if e["name"].endswith(".yml")]
-    if not entries:
-        raise RuntimeError(f"no YAML files listed at {repo_path}")
-
-    dest.mkdir(parents=True, exist_ok=True)
+    if len(entries) < minimum or len({e["name"] for e in entries}) != len(entries):
+        raise RuntimeError(f"Incomplete or duplicate YAML listing at {repo_path};"
+                           f" expected at least {minimum} files")
     for entry in entries:
         # the name is remote JSON used as a filename: never let it escape dest
         name = entry["name"]
         if "/" in name or "\\" in name or ".." in name:
             raise RuntimeError(f"unsafe filename from GitHub listing: {name!r}")
-        response = http.get(entry["download_url"], timeout=30)
-        response.raise_for_status()
-        (dest / name).write_bytes(response.content)
-        time.sleep(0.1)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=dest.parent) as work:
+        prepared = Path(work) / "download"
+        prepared.mkdir()
+        for entry in entries:
+            response = http.get(entry["download_url"], timeout=30)
+            response.raise_for_status()
+            (prepared / entry["name"]).write_bytes(response.content)
+            time.sleep(0.1)
+        replace_directory(prepared, dest)
     return len(entries)

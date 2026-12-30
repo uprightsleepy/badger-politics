@@ -1,0 +1,27 @@
+---
+import type { Activity } from "../lib/db";
+import { fmtDate } from "../lib/format";
+import { safeHref } from "../lib/html";
+import LegiscanCredit from "./LegiscanCredit.astro";
+interface Props { rows: Activity[]; }
+const { rows } = Astro.props;
+const days = [...new Set(rows.map((r) => r.date))];
+---
+<div data-activity-timeline>
+  <nav class="mt-5 flex flex-wrap gap-2" aria-label="Filter activity history">
+    {[["All government", "/activity/"], ["State", "/activity/state/"], ["Congress", "/activity/congress/"], ["Councils", "/activity/councils/"]].map(([label, href]) => <a class="btn btn-secondary" href={href}>{label}</a>)}
+  </nav>
+  <p class="mt-3 text-small text-granite" data-activity-status role="status">{rows.length} entries on this page. Newest recorded dates first.</p>
+  {days.map((date) => <section class="mt-6" data-activity-day>
+    <h3 class="t-question"><time datetime={date}>{fmtDate(date)}</time></h3>
+    <ol class="mt-2 border-b border-rule" role="list">
+      {rows.filter((r) => r.date === date).map((r) => <li class="border-t border-rule py-4" data-activity-entry={r.kind}>
+        <p class="t-label text-granite">{r.kind === "Congress" ? "U.S. Congress · Wisconsin delegation" : r.kind === "State" ? "Wisconsin Legislature" : "Covered city councils"}</p>
+        <p class="mt-1 font-bold">{safeHref(r.href) ? <a class="underline" href={safeHref(r.href)!}>{r.title}</a> : r.title}</p>
+        <p class="mt-2 text-small">{r.detail}</p>
+        {r.source === "legiscan" && <p><LegiscanCredit v={{ source: r.source, source_url: null, session_id: r.session_id!, identifier: r.identifier! }} /> <span class="text-fine text-granite">Actions grouped by bill and day; vote totals summarized.</span></p>}
+      </li>)}
+    </ol>
+  </section>)}
+  {!rows.length && <p class="mt-5">No dated activity is available in these records.</p>}
+</div>

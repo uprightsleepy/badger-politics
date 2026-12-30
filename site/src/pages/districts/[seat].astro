@@ -110,10 +110,10 @@ const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 
 <Base
-  title={seatName}
+  title={`Wisconsin ${seatName}: ${isSenate ? "Senator" : "Representative"} and Elections`}
   breadcrumbs={[{ name: "Districts", url: "/districts/" }]}
   filters={{ type: "District" }}
-  description={`${seatName}: the current member, everyone who has held the seat since 2009, and official election results.`}
+  description={`Wisconsin ${seatName}: ${holder ? `${holder.name}, the current ${isSenate ? "senator" : "representative"}` : "current representation"}, past members since 2009, district maps and official election results.`}
   layout="wide"
 >
   <div class="seat">
@@ -170,7 +170,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
           </div>
           {(ballotLine || marginLine) && (
             <div class="flex flex-col gap-1.5 border-t border-rule pt-4">
-              <h3 class="t-question">On the ballot</h3>
+              <h3 class="t-question">On the Ballot</h3>
               {ballotLine && (
                 <p>
                   {ballotLine}
@@ -189,7 +189,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
       )}
 
       <section aria-labelledby="held-heading">
-        <h2 id="held-heading" class="t-section">Who has held this seat</h2>
+        <h2 id="held-heading" class="t-section">Who Has Held This Seat</h2>
         <p class="mt-2 text-small text-granite">
           From the Legislature's service records, which begin with the 2009 session. District lines
           were redrawn in 2011, 2022 and 2024, so the area this seat covers has changed over time.
@@ -215,7 +215,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
 
       {history.length > 0 && (
         <section aria-labelledby="results-heading">
-          <h2 id="results-heading" class="t-section">Election results</h2>
+          <h2 id="results-heading" class="t-section">Election Results</h2>
           <p class="mt-2 text-small text-granite">
             Official general-election counts from the Wisconsin Elections Commission. Shares are of all
             votes cast, including write-ins. Results before 2024 are labeled with the maps they were held

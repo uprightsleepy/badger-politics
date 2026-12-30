@@ -30,7 +30,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
 ---
 
 <Base
-  title="Constitutional amendments, November 2026"
+  title="Constitutional Amendments, November 2026"
   description={`The ${count} Wisconsin constitutional amendment questions on the November 3, 2026 ballot: the exact wording, what each would change, and how every legislator voted to put it there.`}
   breadcrumbs={[{ name: "Elections", url: "/elections/2026/" }, { name: "2026", url: "/elections/2026/" }]}
   filters={{ type: "Race", session: "2026 election" }}
@@ -38,7 +38,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/elections/2026/" class="self-start text-small underline">Everything on the 2026 ballot</a>
-    <h1 class="t-display">Constitutional amendments, November 3, 2026</h1>
+    <h1 class="t-display">Constitutional Amendments, November 3, 2026</h1>
     {measures.length === 0 ? (
       <p class="sm:text-lead">
         The statewide ballot questions for this election aren't verified in our records yet. The
@@ -89,7 +89,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
         </figcaption>
       </figure>
 
-      <h3 class="t-question mt-8">What it would change</h3>
+      <h3 class="t-question mt-8">What It Would Change</h3>
       <p class="mt-1 text-small text-granite">
         The constitution's text as the Legislature approved it.
         {marked(m) && (
@@ -122,7 +122,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
         <a href={enrolledUrl(m.session_id, m.identifier)} class="underline">The official enrolled text</a>
       </p>
 
-      <h3 class="t-question mt-8">How it reached the ballot</h3>
+      <h3 class="t-question mt-8">How It Reached the Ballot</h3>
       <div class="mt-3 grid gap-6 sm:grid-cols-2">
         {passages(m).map((p) => (
           <div class="flex min-w-0 flex-col gap-2 border-t border-rule pt-3">
@@ -155,7 +155,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
 
   {past.length > 0 && (
     <section id="past-questions" class="mt-12 max-w-[47.5rem] scroll-mt-4" aria-labelledby="past-questions-heading">
-      <h2 id="past-questions-heading" class="t-section">Past statewide questions</h2>
+      <h2 id="past-questions-heading" class="t-section">Past Statewide Questions</h2>
       <p class="mt-2 text-small text-granite">
         Certified results for the statewide questions in the Elections Commission's canvass files we
         hold, newest first. Some earlier questions aren't in our records yet. Shares are of the votes
@@ -164,7 +164,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
       <ul class="mt-4 border-b border-rule" role="list">
         {past.map((q) => (
           <li class="flex flex-col gap-1 border-t border-rule py-4">
-            <h3 class="t-question">{questionSubject(q.title) ?? "Statewide question"}</h3>
+            <h3 class="t-question">{questionSubject(q.title) ?? "Statewide Question"}</h3>
             <p class="text-small text-granite">{q.year} {electionName[q.election] ?? q.election}, question {q.question}</p>
             <p>
               <span class="font-bold">{q.yes > q.no ? "Yes won" : q.no > q.yes ? "No won" : "Tied"}:</span>

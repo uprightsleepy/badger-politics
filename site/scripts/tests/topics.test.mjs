@@ -4,6 +4,16 @@ import { TOPICS, inTopic } from "../../src/lib/topics.ts";
 
 const topic = (slug) => TOPICS.find((t) => t.slug === slug);
 
+test("topic search titles identify Wisconsin legislation without changing tile labels", () => {
+  for (const entry of TOPICS) {
+    assert.match(entry.searchTitle ?? "", /^Wisconsin .+ bills/);
+    assert.ok(entry.searchTitle.length <= 70);
+  }
+  assert.equal(topic("schools").label, "Schools");
+  assert.equal(topic("housing").searchTitle, "Wisconsin housing bills and tenant legislation");
+  assert.equal(new Set(TOPICS.map((t) => t.searchTitle)).size, 8);
+});
+
 test("every topic has its own unique page slug", () => {
   assert.equal(TOPICS.length, 8);
   assert.equal(new Set(TOPICS.map((t) => t.slug)).size, 8);

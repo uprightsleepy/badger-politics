@@ -51,7 +51,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
     </header>
 
     <nav class="a-rail" aria-labelledby="toc-heading" data-pagefind-ignore>
-      <h2 id="toc-heading" class="t-label text-granite">On this page</h2>
+      <h2 id="toc-heading" class="t-label text-granite">On This Page</h2>
       <ul class="mt-1 border-b border-rule" role="list">
         {SECTIONS.map(([id, label]) => (
           <li class="border-t border-rule">
@@ -70,15 +70,15 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
 
     <div class="a-body flex max-w-[47.5rem] flex-col gap-12">
       <section id="sources" class="flex flex-col gap-4" aria-labelledby="sources-heading">
-        <h2 id="sources-heading" class="t-section">Where every number comes from</h2>
+        <h2 id="sources-heading" class="t-section">Where Every Number Comes From</h2>
         <p>
           Each kind of record on this site has one official source, and every page links back to it so you
           can check our work.
         </p>
 
-        <h3 id="bills" class="t-question">Bills, votes and hearings</h3>
+        <h3 id="bills" class="t-question">Bills, Votes and Hearings</h3>
         <p>
-          Read nightly from the Legislature's own site,
+          Collected from the Legislature's own site,
           {" "}<a href="https://docs.legis.wisconsin.gov" class="underline [overflow-wrap:anywhere]">docs.legis.wisconsin.gov</a>, using the
           open-source <a href="https://github.com/openstates/openstates-scrapers" class="underline">Open States scrapers</a>,
           with our fixes contributed back. Coverage runs from the 2009 session to today. A few older sessions
@@ -87,7 +87,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
         <ul class={LIST}>
           <li>
             Every vote is matched against a roster of who actually served that session. If a name on a roll
-            call could mean two people, the nightly build stops and a person resolves it. We never guess.
+            call could mean two people, the build stops and a person resolves it. We never guess.
           </li>
           <li>
             Some official roll calls give only a count of members who didn't vote, without their names. We
@@ -99,7 +99,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
           </li>
         </ul>
 
-        <h3 id="lawmakers" class="t-question">State lawmakers</h3>
+        <h3 id="lawmakers" class="t-question">State Lawmakers</h3>
         <p>
           Names, districts, parties, photos and committee assignments come from
           {" "}<a href="https://docs.legis.wisconsin.gov" class="underline [overflow-wrap:anywhere]">docs.legis.wisconsin.gov</a>. Attendance
@@ -107,7 +107,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
           what its numbers count.
         </p>
 
-        <h3 id="districts" class="t-question">Elections and districts</h3>
+        <h3 id="districts" class="t-question">Elections and Districts</h3>
         <p>
           Candidate lists come from the <a href="https://elections.wi.gov" class="underline">Wisconsin Elections Commission</a>'s
           ballot access report, and past results from its certified canvass reports. District boundaries
@@ -122,7 +122,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
           our archived reports; check with the Elections Commission for later changes to the ballot.
         </p>
 
-        <h3 id="money" class="t-question">Campaign money</h3>
+        <h3 id="money" class="t-question">Campaign Money</h3>
         <p>
           Reported receipts come from committees' own filings with the Wisconsin Ethics Commission, through
           {" "}<a href="https://campaignfinance.wi.gov" class="underline [overflow-wrap:anywhere]">campaignfinance.wi.gov</a>, covering
@@ -188,7 +188,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
 
         {cities.length > 0 && (
           <>
-            <h3 id="councils" class="t-question">City councils</h3>
+            <h3 id="councils" class="t-question">City Councils</h3>
             <p>
               Votes for {cityList} come from each city's own legislative system, and each one links to the
               city's own record of the meeting where it was cast. Members are matched by the system's own member IDs or by verified full
@@ -214,20 +214,20 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       </section>
 
       <section id="checks" class="flex flex-col gap-4" aria-labelledby="checks-heading">
-        <h2 id="checks-heading" class="t-section">Checks the data must pass</h2>
+        <h2 id="checks-heading" class="t-section">Checks the Data Must Pass</h2>
         <ul class={LIST}>
           <li>
             <strong>Integrity checks gate every update.</strong> If any check fails, the site simply isn't
-            updated that night. Checks are never loosened to make a run pass.
+            updated by that run. Checks are never loosened to make a run pass.
           </li>
           <li>
             <strong>Counts are reconciled against the source.</strong> Every month of campaign finance
             records must match the state system's own record count exactly before it's accepted.
           </li>
           <li>
-            <strong>History is checked again every night.</strong> Committees can amend old filings, so a
-            rotating sample of past months is fetched again each night and refreshed if the official record
-            changed.
+            <strong>Collection runs recheck history.</strong> Committees can amend old filings, so a
+            rotating sample of past months is fetched again during collection runs. Historical changes
+            must pass review and integrity checks before they are accepted. Automatic nightly runs are currently paused.
           </li>
           <li>
             <strong>An independent source checks our math.</strong> We compare each lawmaker's totals
@@ -243,7 +243,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       </section>
 
       <section id="principles" class="flex flex-col gap-4" aria-labelledby="principles-heading">
-        <h2 id="principles-heading" class="t-section">What we won't do</h2>
+        <h2 id="principles-heading" class="t-section">What We Won't Do</h2>
         <ul class={LIST}>
           <li>
             We never infer. If a link between records can't be established from official identifiers, the
@@ -263,7 +263,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       </section>
 
       <section id="contact" class="flex flex-col gap-4" aria-labelledby="contact-heading">
-        <h2 id="contact-heading" class="t-section">Contact and corrections</h2>
+        <h2 id="contact-heading" class="t-section">Contact and Corrections</h2>
         <p>
           Accuracy is the whole point. Every vote and bill page links to the official record. If anything
           here disagrees with it, please

@@ -11,7 +11,7 @@
  * showing it as though it were would be wrong.
  */
 import type { APIRoute } from "astro";
-import { sittingPeople, electionFor, statewideRaces, ballotPhase, writeInPending } from "../../lib/db";
+import { races2026, election2026For as electionFor, statewideRaces, ballotPhase, writeInPending } from "../../lib/db";
 import { personSlug } from "../../lib/format";
 import { ballotStatus, seatOffice, writeInSentence } from "../../lib/ballot";
 import type { Ballot, Race } from "../../lib/wire";
@@ -20,7 +20,7 @@ export const GET: APIRoute = () => {
   const assembly: Ballot["assembly"] = {};
   const senate: Ballot["senate"] = {};
 
-  for (const p of sittingPeople()) {
+  for (const p of races2026()) {
     const e = electionFor(p.id);
     if (!e || e.cycle_year !== 2026 || p.district == null) continue;
     const { kind } = ballotStatus(e);

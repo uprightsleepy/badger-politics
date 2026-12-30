@@ -42,6 +42,7 @@ def transaction_pages(
     by `nextCursor`, a (date, id) key the next request echoes as a Date."""
     size = PAGE if page_size is None else page_size
     cursor = None
+    cursors = set()
     while True:
         payload = {"take": size, "sortBy": "date", "sortDirection": "asc",
                    "dateFrom": first, "dateTo": last}
@@ -55,6 +56,10 @@ def transaction_pages(
         cursor = page.get("nextCursor")
         if len(results) < size or not cursor:
             return
+        identity = json.dumps(cursor, sort_keys=True)
+        if identity in cursors:
+            raise RuntimeError("CFIS drift: repeated pagination cursor")
+        cursors.add(identity)
 
 
 def verified(http, first, last, fetch, label, attempts=3):
@@ -66,8 +71,7 @@ def verified(http, first, last, fetch, label, attempts=3):
     for attempt in range(attempts):
         result, scanned, expected, seen_ids = fetch(page_size)
         if scanned == expected == len(seen_ids):
-            if attempt:
-                expected = transaction_count(http, first, last)
+            expected = transaction_count(http, first, last)
             if scanned == expected:
                 return result, scanned
         if attempt < attempts - 1:

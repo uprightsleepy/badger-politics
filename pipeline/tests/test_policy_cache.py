@@ -204,7 +204,7 @@ def test_daily_report_roundtrip_and_paused_sources_make_no_requests(
     assert len(r.store.list_names(policies.PREFIX)) == 2
 
 
-def test_latest_failure_supersedes_a_recent_success(checked_run, tmp_path, monkeypatch):
+def test_latest_failure_supersedes_a_recent_success(checked_run, tmp_path, monkeypatch, capsys):
     r, access, clock = checked_run
     assert policies.refresh(r, access)
     clock[0] += 20
@@ -212,6 +212,8 @@ def test_latest_failure_supersedes_a_recent_success(checked_run, tmp_path, monke
         raise SourceAccessError("HTTP 403")
     monkeypatch.setattr(access, "verify_robots", denied)
     assert not policies.refresh(r, access)
+    # Public workflow output stays limited to host and state.
+    assert "HTTP 403" not in capsys.readouterr().out
     with pytest.raises(SourceAccessError, match="blocked"):
         policies.restore(r.store, tmp_path / "report.json", access.policies)
 
@@ -310,9 +312,9 @@ def test_policy_only_workflow_boundaries(mutation):
     elif mutation == "schedule":
         workflow["on"]["schedule"].pop(0)
     elif mutation == "timezone":
-        workflow["on"]["schedule"][1]["timezone"] = "UTC"
+        workflow["on"]["schedule"][0]["timezone"] = "UTC"
     elif mutation == "old_time":
-        workflow["on"]["schedule"][1]["cron"] = "15 5 * * *"
+        workflow["on"]["schedule"][0]["cron"] = "15 5 * * *"
     elif mutation == "release":
         workflow["jobs"]["policies"]["steps"][-1].pop("if")
     elif mutation == "collector":

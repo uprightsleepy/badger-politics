@@ -95,8 +95,6 @@ export const seatMapSvg = (seat: string, fill: string, attrs = ""): string => {
  * district filled Lake. */
 export const SEAT_MAP_FILL = { assembly: "#B9D3D2", senate: "#0D5C63" };
 
-export const STATE_VIEWBOX = shapes._viewBox;
-
 /** Wisconsin's outline, for /data/maps/wisconsin.svg. */
 export const stateOutlineSvg = (): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${shapes._viewBox}">` +

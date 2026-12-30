@@ -27,7 +27,7 @@ const uid = `${view.period.key}-${view.scope}`;
 ---
 <div class="flex flex-col gap-10">
   <section class="flex max-w-[47.5rem] flex-col gap-3" aria-labelledby={`gave-${uid}`}>
-    <h2 id={`gave-${uid}`} class="t-section">What it gave</h2>
+    <h2 id={`gave-${uid}`} class="t-section">What It Gave</h2>
     <p class="sm:text-lead">
       {committee.n > 0
         ? <>It gave <span class="figure">{fmtMoney(committee.total)}</span> to {committee.recipients.toLocaleString()} of today's {sitting.toLocaleString()} legislators {period}{view.scope === "office" ? " while they were in office" : ""}, across {plural(committee.n, "receipt", "receipts")}.</>
@@ -45,7 +45,7 @@ const uid = `${view.period.key}-${view.scope}`;
 
   {recipients.length > 0 && (
     <section class="max-w-[47.5rem]" aria-labelledby={`recipients-${uid}`}>
-      <h2 id={`recipients-${uid}`} class="t-section">Who received it</h2>
+      <h2 id={`recipients-${uid}`} class="t-section">Who Received It</h2>
       {key && <p class="mt-2 text-small text-granite">{key}.</p>}
       <div class="mt-3">
         <MoneyRows
@@ -67,7 +67,7 @@ const uid = `${view.period.key}-${view.scope}`;
 
   {own && own.n > 0 && (
     <section class="flex flex-col gap-4" aria-labelledby={`own-${uid}`}>
-      <h2 id={`own-${uid}`} class="t-section">Its own money</h2>
+      <h2 id={`own-${uid}`} class="t-section">Its Own Money</h2>
       <p class="max-w-[47.5rem]">
         In its own reports{own.first && own.last ? `, ${fmtDate(own.first)} to ${fmtDate(own.last)}` : ""}, {name} reported
         {" "}<span class="figure">{fmtMoney(own.raised)}</span> in receipts and <span class="figure">{fmtMoney(own.spent)}</span> in
@@ -80,7 +80,7 @@ const uid = `${view.period.key}-${view.scope}`;
       <div class="grid gap-8 lg:grid-cols-2 lg:gap-x-12">
         {own.donors.length > 0 && (
           <div class="min-w-0">
-            <h3 class="t-question">Largest itemized donors to it</h3>
+            <h3 class="t-question">Largest Itemized Donors to It</h3>
             <div class="mt-3">
               <MoneyRows label="largest itemized donors" rows={own.donors.map((d) => ({ name: d.name, meta: d.type ?? undefined, amount: d.total }))} />
             </div>
@@ -88,7 +88,7 @@ const uid = `${view.period.key}-${view.scope}`;
         )}
         {own.payees.length > 0 && (
           <div class="min-w-0">
-            <h3 class="t-question">Largest payees</h3>
+            <h3 class="t-question">Largest Payees</h3>
             <div class="mt-3">
               <MoneyRows label="largest payees" rows={own.payees.map((d) => ({ name: d.name, amount: d.total }))} />
             </div>
@@ -100,7 +100,7 @@ const uid = `${view.period.key}-${view.scope}`;
 
   {own && own.advocacy.length > 0 && (
     <section class="max-w-[47.5rem]" aria-labelledby={`advocacy-${uid}`}>
-      <h2 id={`advocacy-${uid}`} class="t-section">Spending for and against candidates</h2>
+      <h2 id={`advocacy-${uid}`} class="t-section">Spending for and Against Candidates</h2>
       <p class="mt-2 text-small text-granite">
         Money spent on its own to support or oppose a candidate. It never appears in that candidate's
         filings. {plural(own.advocacy.length, "filing", "filings")}.

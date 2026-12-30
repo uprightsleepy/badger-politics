@@ -18,7 +18,7 @@ import Portrait from "../../../components/Portrait.astro";
 import ElectionResult from "../../../components/ElectionResult.astro";
 import SeatMapFigure from "../../../components/SeatMapFigure.astro";
 import {
-  races2026, electionFor, electionHistoryFor, lastMarginFor, personIdByName, ballotPhase,
+  races2026, election2026For as electionFor, electionHistoryFor, lastMarginFor, personIdByName, ballotPhase,
   writeInPending, meta,
 } from "../../../lib/db";
 import { chamberName, fmtDate, partyWord, personSlug } from "../../../lib/format";
@@ -93,7 +93,7 @@ const howOn = (party: string | null) =>
 ---
 
 <Base
-  title={`${seatName} election, 2026`}
+  title={`${seatName} Election, 2026`}
   description={description}
   image={share.image}
   imageAlt={share.alt}
@@ -135,14 +135,14 @@ const howOn = (party: string | null) =>
     <div class="r-main flex max-w-[47.5rem] flex-col gap-10">
       {results2026 && (
         <section aria-labelledby="results-2026-heading">
-          <h2 id="results-2026-heading" class="t-section">Official results</h2>
+          <h2 id="results-2026-heading" class="t-section">Official Results</h2>
           <ElectionResult id="results-2026" title="November 2026" candidates={results2026.candidates} total={results2026.total} />
           <p class="text-fine text-granite">From the Elections Commission's certified canvass.</p>
         </section>
       )}
 
       <section aria-labelledby="candidates-heading" data-no-rep-highlight>
-        <h2 id="candidates-heading" class="t-section">{general ? "On the ballot" : "Approved for the ballot"}</h2>
+        <h2 id="candidates-heading" class="t-section">{general ? "On the Ballot" : "Approved for the Ballot"}</h2>
         <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" role="list">
           {running && (
             <li class="sheet flex flex-col gap-3 p-5">
@@ -191,7 +191,7 @@ const howOn = (party: string | null) =>
 
       {past.length > 0 && (
         <section aria-labelledby="past-heading">
-          <h2 id="past-heading" class="t-section">How this seat has voted</h2>
+          <h2 id="past-heading" class="t-section">How This Seat Has Voted</h2>
           <p class="mt-2 text-small text-granite">
             {marginLine && `${marginLine} `}Certified results. Wisconsin's legislative maps were redrawn for
             2012, 2022 and 2024, so each earlier result is labeled with the maps it was held under: the
@@ -212,7 +212,7 @@ const howOn = (party: string | null) =>
       )}
 
       <section aria-labelledby="vote-heading" class="flex flex-col gap-3">
-        <h2 id="vote-heading" class="t-section">How to vote</h2>
+        <h2 id="vote-heading" class="t-section">How to Vote</h2>
         <ul class="flex flex-wrap gap-3" role="list">
           <li><a href="https://myvote.wi.gov/en-us/Find-My-Polling-Place" class="btn btn-secondary">Find where you vote</a></li>
           <li><a href="https://myvote.wi.gov/en-us/Vote-Absentee-Guide" class="btn btn-secondary">Vote absentee</a></li>

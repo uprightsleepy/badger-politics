@@ -33,7 +33,7 @@ const parts = [
   { label: "Other sources", amount: otherTotal },
 ];
 // Shares only mean something when every part is positive; refunds can
-// push one below zero (the same rule MoneyMix uses for its bar).
+// push one below zero (the same rule MoneyMix uses for its chart).
 const sharesOk = m.total > 0 && parts.every((p) => p.amount >= 0);
 const pct = (part: number, whole: number) => {
   const v = (part / whole) * 100;
@@ -50,27 +50,25 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 ---
 
 <div class="flex flex-col gap-10">
-  <section class="flex flex-col gap-4" aria-labelledby={`mix-${view.period.key}-${view.scope}`}>
-    <H id={`mix-${view.period.key}-${view.scope}`} class={headClass}>Where the money came from</H>
+  <section class="flex flex-col gap-4 border-y border-rule py-6" aria-labelledby={`mix-${view.period.key}-${view.scope}`}>
+    <H id={`mix-${view.period.key}-${view.scope}`} class={headClass}>Where the Money Came From</H>
     {m.n > 0 ? (
-      <p class="max-w-[47.5rem] sm:text-lead">
-        Today's legislators reported <span class="figure">{fmtMoney(m.total)}</span> in receipts {period}{inOffice},
-        across {plural(m.n, "collected record", "collected records")}.
-        {sharesOk && m.individualTotal > 0 && (
-          <> Individuals gave <span class="figure">{pct(m.individualTotal, m.total)}</span> of it{smallOk
-            ? <>, and <span class="figure">{pct(m.smallDollarTotal, m.individualTotal)}</span> of that came in amounts under $200.</>
-            : "."}</>
-        )}
-      </p>
+      <div class="flex flex-col gap-4">
+        <MoneyMix parts={parts} total={m.total} comparison />
+        <p class="max-w-[47.5rem] text-small">
+          Today's legislators reported <span class="figure">{fmtMoney(m.total)}</span> in receipts {period}{inOffice},
+          across {plural(m.n, "collected record", "collected records")}.
+        </p>
+        {sharesOk && m.individualTotal > 0 && smallOk && <p class="text-small text-granite"><strong class="text-spruce">{pct(m.smallDollarTotal, m.individualTotal)}</strong> of individual receipts came in amounts under $200.</p>}
+      </div>
     ) : null}
     <MoneyCoverage period={view.period} first={m.first} last={m.last} scope={view.scope} />
-    {m.n > 0 && <MoneyMix parts={parts} total={m.total} />}
   </section>
 
   {m.n > 0 && (
     <div class="grid gap-10 lg:grid-cols-2 lg:gap-x-14">
       <section class="min-w-0" aria-labelledby={`top-cmte-${view.period.key}-${view.scope}`}>
-        <H id={`top-cmte-${view.period.key}-${view.scope}`} class={headClass}>Committees that gave the most</H>
+        <H id={`top-cmte-${view.period.key}-${view.scope}`} class={headClass}>Committees That Gave the Most</H>
         <p class="mt-2 text-small text-granite">
           PACs, party and other political committees, by what they gave today's legislators. Wisconsin
           law bars corporations from giving to candidates directly.
@@ -78,6 +76,8 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
         <div class="mt-4">
           <MoneyRows
             label="committees that gave the most"
+            bars
+            initial={5}
             rows={m.topCommittees.map((c) => ({
               name: c.name, href: donorHref(c.entityId), logoId: c.entityId,
               meta: `To ${c.recipients.toLocaleString()} of ${m.sitting.toLocaleString()} legislators`, amount: c.total,
@@ -87,7 +87,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       </section>
 
       <section class="min-w-0" aria-labelledby={`top-leg-${view.period.key}-${view.scope}`}>
-        <H id={`top-leg-${view.period.key}-${view.scope}`} class={headClass}>Legislators who received the most</H>
+        <H id={`top-leg-${view.period.key}-${view.scope}`} class={headClass}>Legislators Who Received the Most</H>
         <p class="mt-2 text-small text-granite">
           Receipts in this period{view.scope === "office" ? ", during recorded legislative service" : ", including before taking office"}.
           Totals can include runs for other offices.{key && ` ${key}.`}
@@ -95,6 +95,8 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
         <div class="mt-4">
           <MoneyRows
             label="legislators who received the most"
+            bars
+            initial={5}
             rows={m.topLegislators.map((p) => ({
               name: p.name, href: `/legislators/${personSlug(p.id)}/`,
               suffix: p.party ? ` (${partyLetter(p.party)})` : "",
@@ -106,29 +108,35 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       </section>
 
       <section class="min-w-0" aria-labelledby={`reach-${view.period.key}-${view.scope}`}>
-        <H id={`reach-${view.period.key}-${view.scope}`} class={headClass}>Committees that gave to the most legislators</H>
+        <H id={`reach-${view.period.key}-${view.scope}`} class={headClass}>Committees That Gave to the Most Legislators</H>
         <p class="mt-2 text-small text-granite">
           Ranked by how many of the {m.sitting.toLocaleString()} sitting legislators they gave to, not by dollars.
+          Bars show legislators reached; amounts show their reported giving.
         </p>
         <div class="mt-4">
           <MoneyRows
             label="committees that gave to the most legislators"
+            bars
+            barMaximum={m.sitting}
+            initial={5}
             rows={m.widestCommittees.map((c) => ({
               name: c.name, href: donorHref(c.entityId), logoId: c.entityId,
-              meta: `To ${c.recipients.toLocaleString()} of ${m.sitting.toLocaleString()} legislators`, amount: c.total,
+              meta: `To ${c.recipients.toLocaleString()} of ${m.sitting.toLocaleString()} legislators`, amount: c.total, comparison: c.recipients,
             }))}
           />
         </div>
       </section>
 
       <section class="min-w-0" aria-labelledby={`occ-${view.period.key}-${view.scope}`}>
-        <H id={`occ-${view.period.key}-${view.scope}`} class={headClass}>What individual donors do for a living</H>
+        <H id={`occ-${view.period.key}-${view.scope}`} class={headClass}>What Individual Donors Do for a Living</H>
         <p class="mt-2 text-small text-granite">
           As donors reported it on their filings. Blank occupations are left out.
         </p>
         <div class="mt-4">
           <MoneyRows
             label="donor occupations"
+            bars
+            initial={5}
             rows={m.topOccupations.map((o) => ({
               name: o.occupation, meta: plural(o.n, "receipt", "receipts"), amount: o.total,
             }))}
@@ -138,7 +146,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 
       {m.byParty.length > 0 && (
         <section class="min-w-0" aria-labelledby={`party-${view.period.key}-${view.scope}`}>
-          <H id={`party-${view.period.key}-${view.scope}`} class={headClass}>Receipts by the legislator's party</H>
+          <H id={`party-${view.period.key}-${view.scope}`} class={headClass}>Receipts by the Legislator's Party</H>
           <p class="mt-2 text-small text-granite">
             Totals follow the person, so a few members running for statewide or federal office can
             dominate their party's number. This isn't a measure of party strength in legislative races.
@@ -147,6 +155,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
           <div class="mt-4">
             <MoneyRows
               label="receipts by party"
+              bars
               ranked={false}
               rows={[...m.byParty].sort(byPartyName).map((p) => ({
                 name: p.party ? partyPlural(p.party) : "Party not recorded",

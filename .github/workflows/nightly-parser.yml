@@ -1,5 +1,5 @@
 name: nightly parser
-run-name: ${{ (inputs.policy_only || github.event.schedule == '0 0 * * *') && 'source policy checks' || 'nightly parser' }}
+run-name: ${{ inputs.policy_only && 'source policy checks' || 'nightly parser' }}
 
 on:
   workflow_dispatch:
@@ -13,10 +13,9 @@ on:
         type: string
         default: ""
   schedule:
-    # Actions schedules are UTC only: policy checks at 00:00Z, collection at
-    # 01:00Z, which is 7pm and 8pm Central in summer, an hour earlier in winter
-    - cron: "0 0 * * *"
-    - cron: "0 1 * * *"
+    # One policy-first run, away from the top-of-hour scheduling peak.
+    # Still disabled unless NIGHTLY_PARSER_ENABLED is explicitly true.
+    - cron: "17 1 * * *"
 
 permissions:
   contents: read
@@ -36,15 +35,18 @@ jobs:
   policies:
     name: daily source policy checks
     needs: validate
-    if: inputs.policy_only || github.event.schedule == '0 0 * * *'
     permissions:
       contents: read
+      actions: read
       id-token: write
     environment: nightly-parser
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       NIGHTLY_RUN_ID: ${{ github.run_id }}
+      CYCLE: ${{ vars.PIPELINE_CYCLE || '' }}
+    outputs:
+      run_id: ${{ steps.coordinate.outputs.run_id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,9 +60,13 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_PARSER_SA }}
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
-      - name: Acquire the parser lock
+      - name: Recover terminal owner and select compatible work
+        id: coordinate
         working-directory: pipeline
-        run: uv run --locked python -m nightly acquire
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RESUME_RUN: ${{ inputs.resume_run || '' }}
+        run: uv run --locked python -m nightly.coordinator --resume-run "$RESUME_RUN"
       - name: Check policies and save private results
         timeout-minutes: 20
         working-directory: pipeline
@@ -68,55 +74,55 @@ jobs:
           # Read-only job token, so the api.github.com robots probe is not
           # rate-limited as an anonymous call from a shared runner address.
           GITHUB_TOKEN: ${{ github.token }}
-        run: uv run --locked python -m nightly.policies refresh
+        run: uv run --locked python -m nightly.policies refresh --scoped
       - name: Release this execution's lock
         if: always()
         working-directory: pipeline
         run: uv run --locked python -m nightly release
 
   legislature:
-    needs: validate
-    if: ${{ !inputs.policy_only && github.event.schedule != '0 0 * * *' }}
+    needs: policies
+    if: ${{ !inputs.policy_only }}
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: legislature
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finance:
-    needs: legislature
+    needs: [legislature, policies]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: finance
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finance-receipts:
-    needs: finance
+    needs: [finance, policies]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: finance-receipts
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finance-audit:
-    needs: finance-receipts
+    needs: [finance-receipts, policies]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: finance-audit
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finance-months:
-    needs: finance-audit
+    needs: [finance-audit, policies]
     strategy:
       # Month outputs are independent; never overlap requests to the source.
       max-parallel: 1
@@ -130,60 +136,65 @@ jobs:
     with:
       stage: finance-month
       month: ${{ matrix.month }}
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finance-committees:
-    needs: finance-months
+    needs: [finance-months, policies]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: finance-committees
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   community:
-    needs: finance-committees
+    needs: [finance-committees, policies]
+    if: ${{ always() && !cancelled() && !inputs.policy_only && needs.policies.result == 'success' }}
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: community
-      resume_run: ${{ inputs.resume_run || '' }}
+      collection_only: ${{ needs.finance-committees.result != 'success' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   federal:
-    needs: community
+    needs: [community, policies]
+    if: ${{ always() && !cancelled() && !inputs.policy_only && needs.policies.result == 'success' }}
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: federal
-      resume_run: ${{ inputs.resume_run || '' }}
+      collection_only: ${{ needs.community.outputs.complete != 'true' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   import:
-    needs: federal
+    needs: [federal, policies]
+    if: needs.federal.outputs.complete == 'true'
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: import
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   enrich:
-    needs: import
+    needs: [import, policies]
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/parser-stage.yml
     with:
       stage: enrich
-      resume_run: ${{ inputs.resume_run || '' }}
+      resume_run: ${{ needs.policies.outputs.run_id }}
 
   finish:
-    needs: [validate, legislature, finance, finance-receipts, finance-audit, finance-months,
+    needs: [validate, policies, legislature, finance, finance-receipts, finance-audit, finance-months,
             finance-committees, community, federal, import, enrich]
     if: always() && needs.validate.result == 'success' && needs.legislature.result != 'skipped'
     permissions:
@@ -193,7 +204,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      NIGHTLY_RUN_ID: ${{ inputs.resume_run || github.run_id }}
+      NIGHTLY_RUN_ID: ${{ needs.policies.outputs.run_id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

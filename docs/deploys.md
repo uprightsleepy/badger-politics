@@ -1,7 +1,22 @@
 # Deploys
 
-The site is released by GitHub Actions from a commit on `main`. Nothing is
-published from a laptop.
+## Current mode: local Docker, GitHub Actions disabled
+
+GitHub Actions is disabled at the repository level. Keep it disabled before
+and after pushing verified changes; do not dispatch workflows or enable
+schedules. Local CI runs with `pipeline/run-docker.ps1 -Mode ci` without an
+Actions runner registration. A Git push does not authorize deployment.
+
+An explicitly authorized local Hosting release uses the repository's pinned
+Firebase CLI, the complete `BUILD_SESSIONS=all` build, and every applicable
+gate below. Preserve a private source/artifact checksum manifest and receipts.
+Verify dev, promote identical artifacts to prod, and repeat live verification.
+Never upload private databases, raw archives, credentials, or raw donor records.
+Do not overwrite cloud snapshots or publish GitHub Releases under this local
+exception. Preserve rollback versions and the approved storage budget.
+
+The cloud workflow descriptions below document the inactive architecture;
+they are not instructions to enable or run GitHub Actions.
 
 ## Why it works this way
 
@@ -17,11 +32,12 @@ whole of badgerpolitics.org. That makes two ordinary mistakes destructive.
    whatever happened to be on disk, which may include half-finished edits
    and will not match any commit you can point at afterwards.
 
-Both are now structurally impossible rather than merely discouraged: CI
-builds from a checkout of the commit, and `scripts/preflight.mjs` refuses to
-release a build that does not match the database that produced it.
+Cloud CI builds from a checkout of the commit. Local releases must seal and
+verify their source and artifact checksums before upload; preserve unrelated
+working changes. In both paths, `scripts/preflight.mjs` refuses to release a
+build that does not match the database that produced it.
 
-## What runs, and when
+## Inactive cloud triggers
 
 | Trigger | Workflow | What happens |
 | --- | --- | --- |
@@ -30,13 +46,13 @@ release a build that does not match the database that produced it.
 | Manual (`workflow_dispatch`) | `deploy.yml` | Same chain, released to the target you pick. Defaults to **prod** — this is how production is promoted. |
 | Successful nightly / manual parser on `main` | `nightly-parser.yml` → `deploy.yml` | Collection → import → checks → private snapshot, followed by the full dev release gates. Failed, cancelled, and policy-only runs do not release. The nightly schedule requires `NIGHTLY_PARSER_ENABLED=true`. See [parser runbook](nightly-parser-hosting.md). |
 
-Production is never released automatically. Pushes and successful parsers rehearse on dev; you
+In the cloud design, production is never released automatically. Pushes and successful parsers rehearse on dev; you
 promote when dev looks right. This is a public record, so nothing reaches
 constituents as a side effect of committing.
 
 ## The gates, in order
 
-`deploy.yml` runs these before anything is published. Each one has to pass.
+These gates apply to releases; the inactive `deploy.yml` also implements them. Each one has to pass.
 
 1. **Database integrity** — `PRAGMA quick_check` plus a floor on the bill
    count. A truncated download still produces a file; only a query proves
@@ -73,7 +89,7 @@ does not establish that the release check will pass.
 
 ## Bulk downloads
 
-A production release also publishes the bulk CSVs and the filtered SQLite
+The inactive cloud production workflow also publishes the bulk CSVs and the filtered SQLite
 database (`pipeline/dataproducts/bulk.py`) as a GitHub Release, because the
 Hosting origin must never serve large files. The credentialed `deploy` job
 packages them (`python -m dataproducts.bulk`) after the live checks pass and
@@ -81,8 +97,10 @@ hands them over as a one-day artifact; the separate `publish-downloads` job,
 the only job anywhere allowed `contents: write` (`check_workflows.py`
 enforces it), verifies `SHA256SUMS`, creates a `data-<UTC timestamp>` release
 marked latest, and deletes all but the three newest data releases. It holds no
-cloud credentials and checks out no code. Dev releases publish nothing, so
-`releases/latest/download/<file>` always matches badgerpolitics.org.
+cloud credentials and checks out no code. Dev releases publish no bulk files.
+Local Hosting releases also leave GitHub Releases unchanged, so
+`releases/latest/download/<file>` may be older than badgerpolitics.org. Compare
+the export's release date and README with the site's source coverage dates.
 
 ## Credentials
 
@@ -122,16 +140,15 @@ missing logos. No logo API secret is required.
 
 ## Where the data comes from
 
-The site release workflow does not scrape. It downloads the newest `*.sqlite.gz` from
-`gs://badgerpolitics-prod-snapshots/snapshots/`, which the nightly job
-writes. Snapshots are gzipped because the database is 397 MB raw and about
-90 MB compressed; at one download per deploy, uncompressed egress alone
-would consume most of the ~$2/month ceiling. Each deploy downloads the
-exact resolved GCS object generation. Raw snapshots must not enter Actions
+The site release workflow does not scrape. A parser-triggered release reads that
+execution's immutable `snapshots/parser-RUN-ATTEMPT.json` receipt, verifies its
+revision, and downloads the exact snapshot generation and checksum. A code-only
+dev release uses the accepted `parser-state/latest.json` snapshot. CI and checkout
+use the triggering code revision. Raw snapshots must not enter Actions
 caches because pull requests can access base-branch caches. New snapshots
 use unique UTC timestamp/UUID names; older dated snapshots remain readable.
 
-This means **a deploy publishes the data as of the last nightly snapshot**,
+In the cloud design, **a deploy publishes the data as of the selected snapshot**,
 not as of the moment you deploy. Site changes go out immediately; data
 changes wait for the next snapshot.
 
@@ -144,10 +161,26 @@ Hosting keeps previous versions. The CLI is the locked `firebase-tools` in
 site/node_modules/.bin/firebase hosting:rollback --project badgerpolitics-prod
 ```
 
-That reverts the serving version immediately. Follow it with a revert
-commit, or the next deploy will republish the bad build.
+Prefer the guarded recovery command after inspecting the private deployment receipt:
 
-## Running a deploy by hand
+```bash
+cd pipeline
+uv run --locked python -m nightly.release rollback --state /private/deployment.json
+```
+
+It refuses a newer live version, restores the recorded previous immutable version
+with the pinned CLI and compares hosted file hashes. Hold exclusive deployment
+control throughout recovery: Firebase release creation has no compare-and-swap
+contract, so the precheck cannot fence a simultaneous manual deployment. Rollback
+remains an explicit incident action, not an automatic response to one failed probe.
+The workflow retains before/after receipts privately under
+`release-candidates/RUN-ATTEMPT/`; failed or uncertain CLI completion requires review.
+Keep all Hosting rollback versions.
+
+## Inactive cloud promotion reference
+
+Do not run the commands in this section while Actions is disabled. The local
+Hosting exception above excludes the snapshot and bulk publication steps here.
 
 `run.sh` can still release **dev** (it runs preflight, but not the browser,
 link, or live checks). It refuses a working tree with uncommitted changes,
@@ -155,5 +188,15 @@ uploads the snapshot before releasing, and refuses `badgerpolitics-prod`
 outright. Promote production through the workflow:
 
 ```bash
-gh workflow run deploy.yml -f target=badgerpolitics-prod
+gh workflow run deploy.yml -f target=badgerpolitics-prod -f candidate=DEV_RUN-ATTEMPT
 ```
+
+Dev builds and passes all local/live gates before its candidate receipt is sealed.
+Production requires that exact candidate and code revision, clones the immutable
+dev Hosting version, then repeats smoke/CSP/metadata checks and compares every
+application file hash. It does not rebuild. The two Firebase-generated initialization
+files are project-specific and excluded from the application comparison. Filtered
+bulk downloads are retained with checksums in the same private candidate and handed
+to the existing publication job only after production verification. Candidates expire
+after seven days; Hosting rollback versions are unaffected. Candidate storage IAM
+and lifecycle changes require a separate infrastructure review/application.

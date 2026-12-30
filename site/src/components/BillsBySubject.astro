@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../lib/titleCase";
 /** The body of a subject or topic page: the latest activity, then every bill
  * by session, each with where it stands (the same words as its own page). */
 import BillList from "./BillList.astro";
@@ -28,19 +29,19 @@ const href = (b: Bill) => `/bills/${b.session_id}/${billSlug(b.identifier)}/`;
 
 {recent.length > 0 && (
   <section class="mt-10 max-w-[60rem]" aria-labelledby="latest-heading">
-    <h2 id="latest-heading" class="t-section">Latest activity</h2>
+    <h2 id="latest-heading" class="t-section">Latest Activity</h2>
     <p class="mt-2 text-small text-granite">The {recent.length} bills on this {noun} with the newest recorded action.</p>
     <BillList bills={recent} class="mt-3" />
   </section>
 )}
 
 <section class="mt-10 max-w-[60rem]" aria-labelledby="every-heading">
-  <h2 id="every-heading" class="t-section">{bills.length === 1 ? `The bill on this ${noun}` : `Every bill on this ${noun}`}</h2>
+  <h2 id="every-heading" class="t-section">{titleCase(bills.length === 1 ? `The bill on this ${noun}` : `Every bill on this ${noun}`)}</h2>
   {bySession.map(([sessionId, rows]) => {
     const sid = `session-${sessionId}`;
     return (
       <section class="mt-6" aria-labelledby={sid}>
-        <h3 id={sid} class="t-question">{sessionName(sessionId)}: {rows.length.toLocaleString()}</h3>
+        <h3 id={sid} class="t-question">{titleCase(sessionName(sessionId))}: {rows.length.toLocaleString()}</h3>
         <div class="mt-2">
           <MoreRows rest={Math.max(0, rows.length - SHOWN)} label={`bills from the ${sessionName(sessionId)}`}>
             {rows.slice(0, SHOWN).map((b) => (

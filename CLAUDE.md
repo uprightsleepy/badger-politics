@@ -1,25 +1,25 @@
 # Badger Politics
 
 Free, static Wisconsin politics site (v1: legislature module). badgerpolitics.org.
-Nightly GitHub Actions parser: openstates-scrapers (wi) → SQLite → private snapshots.
-Separate gated releases build Astro and publish Firebase Hosting. See docs/nightly-parser-hosting.md.
+Local Docker pipeline: openstates-scrapers (wi) → SQLite → private checkpoints.
+GitHub Actions and schedules remain disabled. Follow AGENTS.md for commit/push
+defaults and docs/deploys.md for explicitly authorized, gated Hosting releases.
 
 ## Commands
-- Pipeline (local): `cd pipeline && uv run ./run.sh --local --skip-deploy`
+- Local CI: `.\pipeline\run-docker.ps1 -Mode ci`
+- Pipeline recovery: use the appropriate checkpointed mode in docs/nightly-parser-hosting.md.
 - Import only: `uv run python -m importer.import_openstates _data/wi data/wi.sqlite`
 - Checks: `uv run python -m importer.checks data/wi.sqlite`
 - Site dev: `cd site && npm run dev`   Build: `npm run build`
 - Tests: `uv run pytest pipeline/tests`
 - Infra: `cd infra && tofu plan` (never apply without asking)
-- Deploy dev: `cd pipeline && ./run.sh --local` (dev only; refuses a dirty working tree)
-- Deploy prod: `gh workflow run deploy.yml -f target=badgerpolitics-prod` (run.sh refuses prod)
-- Site only: `site/node_modules/.bin/firebase deploy --only hosting --project badgerpolitics-dev`
+- Hosting: explicit authorization, pinned Firebase CLI, all sessions and gates; verify dev before identical prod artifacts (docs/deploys.md).
 
 ## Deploy targets
 - `badgerpolitics-dev` -> https://badgerpolitics-dev.web.app
 - `badgerpolitics-prod` -> https://badgerpolitics-prod.web.app, badgerpolitics.org (www 301s to apex; .com 301s via Porkbun forwarding)
 - Snapshots: `gs://badgerpolitics-prod-snapshots/snapshots/` (private, 30-day lifecycle)
-- run.sh releases dev only; prod is promoted solely through deploy.yml.
+- Do not dispatch workflows, enable schedules, overwrite snapshots, or publish bulk downloads under a local Hosting authorization.
 
 ## Hard rules
 - SQLite is the only database. Never introduce Cloud SQL/Firestore/Postgres.

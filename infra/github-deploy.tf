@@ -93,11 +93,36 @@ resource "google_storage_bucket_iam_member" "deployer_snapshots" {
   }
 }
 
-# Bucket listing lets gcloud resolve the newest snapshot.
+# Listing is retained for operator diagnostics; releases use exact receipts.
 resource "google_storage_bucket_iam_member" "deployer_list" {
   bucket = local.snapshot_bucket
   role   = "roles/storage.legacyBucketReader"
   member = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+# Public candidate metadata and already-filtered bulk assets only. No writes
+# to parser state or private database snapshots. Activation requires review/apply.
+resource "google_storage_bucket_iam_member" "deployer_candidates" {
+  for_each = toset(["roles/storage.objectCreator", "roles/storage.objectViewer"])
+  bucket   = local.snapshot_bucket
+  role     = each.value
+  member   = "serviceAccount:${google_service_account.deployer.email}"
+
+  condition {
+    title      = "immutable_release_candidates"
+    expression = "resource.name.startsWith('${local.storage_object_prefix}release-candidates/')"
+  }
+}
+
+resource "google_storage_bucket_iam_member" "deployer_current_manifest" {
+  bucket = local.snapshot_bucket
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.deployer.email}"
+
+  condition {
+    title      = "read_accepted_manifest"
+    expression = "resource.name == '${local.storage_object_prefix}parser-state/latest.json'"
+  }
 }
 
 output "workload_identity_provider" {

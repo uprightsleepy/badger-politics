@@ -1,39 +1,29 @@
 ---
 import Base from "../layouts/Base.astro";
+import { titleCase } from "../lib/titleCase";
 import { PLACES_KEY } from "../lib/placesKey";
 import JsonLd from "../components/JsonLd.astro";
-import BillList from "../components/BillList.astro";
+import SiteSearch from "../components/SiteSearch.astro";
+import HomeActivity from "../components/HomeActivity.astro";
 import SessionOutcomes from "../components/SessionOutcomes.astro";
-import { builtSessions, recentlyActedBills } from "../lib/db";
+import { builtSessions, meta } from "../lib/db";
 import { TOPICS } from "../lib/topics";
 import { TOPIC_ICONS } from "../lib/topicIcons";
-import { sessionPlainName } from "../lib/format";
-import { sessionCounts, sessionOutcomes } from "../lib/billRows";
+import { sessionPlainName, fmtDate } from "../lib/format";
+import { sessionOutcomes } from "../lib/billRows";
 const sessions = builtSessions();
 const current = sessions.find((s) => s.id === "2025") ?? sessions[0];
-const recent = recentlyActedBills(sessions.map((s) => s.id), 6);
 const outcomes = sessionOutcomes(current.id);
-const everything = sessionCounts(current.id).total;
 const sessionName = current.name ?? current.id;
 const plain = sessionPlainName(current.id, sessionName);
 const n = (x: number) => x.toLocaleString();
-const SEARCH_TYPES: [string, string][] = [
-  // label, Pagefind type facet ("Bills" is two page types, split on |)
-  ["All", ""],
-  ["Bills", "Bill|Resolution"],
-  ["Lawmakers", "Legislator"],
-  ["Committees", "Committee"],
-  ["Topics", "Topic"],
-  ["Districts", "District"],
-  ["Money", "Campaign money"],
-];
 // Topic doors in the words people use; each opens its own page (lib/topics).
 const FIELD =
   "min-h-12 min-w-0 rounded-[0.625rem] border-2 border-edge bg-white px-3 text-body text-spruce placeholder:text-granite focus:border-lake lg:min-h-11";
 ---
 
 <Base
-  title="Wisconsin politics in plain words"
+  title="Wisconsin Politics in Plain Words"
   description="Track every Wisconsin bill, vote, veto and campaign contribution. Free, independent, and built entirely from official public records."
   layout="wide"
 >
@@ -62,21 +52,27 @@ const FIELD =
     }}
   />
 
+  <header class="max-w-[60rem]">
+    <p class="t-label text-granite">Official records · Independent and free</p>
+    <h1 class="t-display mt-2">Wisconsin Politics, Close to Home</h1>
+    <p class="mt-4 sm:text-lead">Find your representatives, explore the issues, and see recent activity in your area or across Wisconsin.</p>
+    <p class="mt-3 text-small text-granite">{meta().imported_at && <>Database built {fmtDate(meta().imported_at.slice(0, 10))}. </>}Record dates and source coverage vary; this is not a live feed.</p>
+  </header>
   {/* the one bold moment: a prairie-gold field holding the question the
       site answers and the first step toward answering it. Once a reader has
       answered, the same field holds their two lawmakers instead. */}
-  <div class="rounded-[1.75rem] bg-wheat px-5 py-8 sm:px-10 sm:py-12">
+  <div class="mt-6 rounded-[1.75rem] bg-wheat px-5 py-6 sm:px-10 sm:py-6">
     <div id="hero-prompt">
     <div class="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-12">
       <div class="flex max-w-[40rem] flex-col gap-4">
-        <h1 class="t-display lg:text-[3.25rem] lg:leading-[1.06]">What are your lawmakers doing about the things you care about?</h1>
+        <h2 class="t-section">Your Representatives, Close to Home</h2>
         <p class="sm:text-lead">
           Plain-language answers from the state's official records. Free, with no ads and nothing
           to sign up for.
         </p>
       </div>
       <section class="mt-6 flex min-w-0 flex-col gap-3 lg:mt-0" aria-labelledby="home-addr-heading">
-        <h2 id="home-addr-heading" class="t-section">Who represents me?</h2>
+        <h2 id="home-addr-heading" class="t-section">Who Represents Me?</h2>
         <form id="home-addr-form" class="flex flex-col gap-2">
           <label class="text-small font-bold" for="home-addr">Your Wisconsin address</label>
           <input
@@ -111,7 +107,7 @@ const FIELD =
     <section id="hero-saved" class="hidden" aria-labelledby="my-reps-home-heading">
       <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div class="min-w-0">
-          <h1 id="my-reps-home-heading" class="t-display">Your lawmakers</h1>
+          <h2 id="my-reps-home-heading" class="t-section">Your Lawmakers</h2>
           <p id="home-addr-districts" class="mt-1"></p>
         </div>
         <p class="flex flex-wrap gap-x-4 text-small">
@@ -127,58 +123,10 @@ const FIELD =
     </section>
   </div>
 
-  <section id="search" class="mt-6 flex min-w-0 scroll-mt-4 flex-col gap-3" aria-labelledby="search-heading">
-    <h2 id="search-heading" class="sr-only">Search bills, lawmakers and money</h2>
-    <form id="search-form" action="/#search" method="get" class="flex flex-col gap-2" role="search" aria-labelledby="search-heading">
-        <label class="sr-only" for="q">Search bills, lawmakers and money</label>
-        <div class="flex flex-wrap gap-2.5">
-          <input
-            id="q"
-            name="q"
-            type="search"
-            placeholder="Search bills, lawmakers and money: try child care or AB 656"
-            class={`${FIELD} flex-1 basis-48`}
-            autocomplete="off"
-          />
-          <button type="submit" class="btn btn-secondary">Search</button>
-        </div>
-        {/* facets baked into the index at build time; "All" is no filter */}
-        <div id="search-filters" class="mt-2 hidden flex-wrap items-center gap-2" role="group" aria-label="Show only" data-pagefind-ignore>
-          {SEARCH_TYPES.map(([label, type], i) => (
-            <button type="button" data-type-chip={type} aria-pressed={i === 0 ? "true" : "false"} class="chip">
-              {label}
-            </button>
-          ))}
-          <span id="bill-filters" class="hidden w-full flex-wrap items-center gap-2">
-            <label class="sr-only" for="f-session">Session</label>
-            <select id="f-session" class={`${FIELD} max-w-full text-small`}>
-              <option value="">All sessions</option>
-              {sessions.map((se) => (
-                <option value={se.name ?? se.id}>{se.name ?? se.id}</option>
-              ))}
-            </select>
-            <label class="sr-only" for="f-outcome">Where it ended up</label>
-            <select id="f-outcome" class={`${FIELD} max-w-full text-small`}>
-              <option value="">Any outcome</option>
-              <option value="Became law">Became law</option>
-              <option value="Vetoed">Vetoed</option>
-              <option value="Died at session end">Stopped when the session ended</option>
-              <option value="Passed one chamber">Passed one chamber</option>
-              <option value="Adopted">Adopted</option>
-            </select>
-          </span>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p id="search-status" role="status" class="text-small text-granite"></p>
-          <button id="search-clear" type="button" class="hidden min-h-11 px-1 text-small font-bold text-lake underline">Clear filters</button>
-        </div>
-        <div id="search-results" class="hidden divide-y divide-rule border-y border-rule"></div>
-        <button id="search-more" type="button" class="btn btn-secondary mt-2 hidden self-start">Show more results</button>
-    </form>
-  </section>
+  <SiteSearch />
 
   <section class="mt-12" aria-labelledby="topics-heading">
-    <h2 id="topics-heading" class="t-section">What do you want to know about?</h2>
+    <h2 id="topics-heading" class="t-section">What Do You Want to Know About?</h2>
     <p class="mt-2 max-w-[47.5rem]">Pick a topic to see the bills about it and where each one stands.</p>
     <ul class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" role="list">
       {TOPICS.map((t) => (
@@ -189,11 +137,11 @@ const FIELD =
             style={`background:${t.tint}`}
           >
             <span
-              class="topic-panel flex aspect-[8/5] items-center justify-center rounded-[0.9rem]"
-              style={`--a:${t.panel[0]};--b:${t.panel[1]};color:${t.ink}`}
+              class="topic-panel flex h-16 items-center justify-center rounded-[0.9rem]"
+              style={`--a:${t.panel[0]};--b:${t.panel[1]};color:white`}
               aria-hidden="true"
             >
-              <span class="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.12)] transition-transform group-hover:scale-105 sm:h-[4.5rem] sm:w-[4.5rem]">
+              <span class="flex h-10 w-10 items-center justify-center transition-transform group-hover:scale-105">
                 <svg class="h-8 w-8 sm:h-9 sm:w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={TOPIC_ICONS[t.slug]} />
               </span>
             </span>
@@ -208,9 +156,11 @@ const FIELD =
     <p class="mt-4"><a href="/subjects/" class="underline">Every topic in the Legislature's index</a></p>
   </section>
 
+  <HomeActivity />
+
   <section class="mt-14 max-w-[47.5rem]" aria-labelledby="outcomes-heading">
     <h2 id="outcomes-heading" class="t-section">
-      Most bills never become law. Here's how far the {plain}'s {n(outcomes.bills)} got.
+      {titleCase(`Most bills never become law. Here's how far the ${plain}'s ${n(outcomes.bills)} got.`)}
     </h2>
     <p class="mt-2">
       Each bill is counted once, at the furthest point it reached.
@@ -229,21 +179,10 @@ const FIELD =
     </p>
   </section>
 
-  <section class="mt-14" aria-labelledby="latest-heading">
-    <h2 id="latest-heading" class="t-section">What changed most recently</h2>
-    <p class="mt-2">The bills that moved last in the official record, newest first.</p>
-    <BillList bills={recent} class="mt-4" />
-    <p class="mt-4">
-      <a href={`/bills/${current.id}/`} class="font-bold underline">
-        All {n(everything)} bills and resolutions this session
-      </a>
-    </p>
-  </section>
-
   <section class="mt-14 border-t border-rule pt-8" aria-labelledby="trust-heading">
-    <h2 id="trust-heading" class="t-section">Where this comes from</h2>
+    <h2 id="trust-heading" class="t-section">Where This Comes From</h2>
     <ul class="mt-4 grid max-w-[60rem] gap-x-10 gap-y-3 sm:grid-cols-2" role="list">
-      <li>Rebuilt every night from Wisconsin's official state records.</li>
+      <li>Built from official records, with dates and coverage shown.</li>
       <li>Every page links to the official record it came from.</li>
       <li>Your address is never stored. No ads and no tracking cookies.</li>
       <li>Corrections are public, and the data is free to reuse.</li>
@@ -269,275 +208,10 @@ const FIELD =
     }
   </style>
 
-  <script is:inline type="module">
-    // Thin custom UI over the Pagefind API.
-    // is:inline (needed for the runtime /pagefind/ import) can't reach the
-    // bundled lib/html escaper, so this one script carries its own copy
-    const esc = (s) =>
-      s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-    const input = document.getElementById("q");
-    const box = document.getElementById("search-results");
-    const status = document.getElementById("search-status");
-    const chips = [...document.querySelectorAll("[data-type-chip]")];
-    const billOnly = document.getElementById("bill-filters");
-    const fSession = document.getElementById("f-session");
-    const fOutcome = document.getElementById("f-outcome");
-    const more = document.getElementById("search-more");
-    const clear = document.getElementById("search-clear");
-    const filterBar = document.getElementById("search-filters");
-    let pagefind;
-    let timer;
 
-    // "Bills" is two page types, so a chip carries any-of values split on |
-    const activeFilters = () => {
-      const chip = chips.find((c) => c.getAttribute("aria-pressed") === "true");
-      const types = chip?.dataset.typeChip ? chip.dataset.typeChip.split("|") : null;
-      const f = {};
-      if (types) f.type = { any: types };
-      const billsMode = types?.includes("Bill") ?? false;
-      billOnly.classList.toggle("hidden", !billsMode);
-      billOnly.classList.toggle("inline-flex", billsMode);
-      if (billsMode && fSession.value) f.session = fSession.value;
-      if (billsMode && fOutcome.value) f.outcome = fOutcome.value;
-      clear.classList.toggle("hidden", !types);
-      return f;
-    };
-    for (const c of chips) {
-      c.addEventListener("click", () => {
-        for (const o of chips) o.setAttribute("aria-pressed", String(o === c));
-        run();
-      });
-    }
-    fSession.addEventListener("change", () => run());
-    fOutcome.addEventListener("change", () => run());
-    const clearFilters = () => {
-      for (const c of chips) c.setAttribute("aria-pressed", String(!c.dataset.typeChip));
-      fSession.value = "";
-      fOutcome.value = "";
-      run();
-    };
-    clear.addEventListener("click", clearFilters);
-
-    // Short highlights need a real stem match, not Pagefind's prefix fallback.
-    const resultFilter = (query, pagefind, filters) => {
-      const words = [...new Set(query.toLowerCase().split(/\s+/)
-        .map((w) => w.replace(/[^a-z0-9]/g, "")).filter(Boolean))];
-      const exact = new Map();
-      const shared = (a, b) => {
-        let n = 0;
-        while (n < a.length && n < b.length && a[n] === b[n]) n++;
-        return n;
-      };
-      return async (result) => {
-        const data = await result.data();
-        const marks = [...data.excerpt.matchAll(/<mark>(.*?)<\/mark>/g)].map((m) =>
-          m[1].replace(/[^A-Za-z0-9]/g, "").toLowerCase(),
-        );
-        if (!marks.length) return data;
-        for (const word of words) {
-          if (marks.some((m) => m.length >= 3 && shared(m, word) >= Math.min(4, word.length))) {
-            return data;
-          }
-        }
-        for (const word of words) {
-          if (!marks.some((m) => m.length === 3 && shared(m, word) === 3)) continue;
-          if (!exact.has(word)) {
-            // Quoted terms retain stemming (taxes → tax, running → run).
-            exact.set(word, pagefind.search(`"${word}"`, { filters })
-              .then((search) => new Set(search.results.map((r) => r.id))));
-          }
-          if ((await exact.get(word)).has(result.id)) return data;
-        }
-        return null;
-      };
-    };
-
-    // Recent searches, device-only like everything else personal here.
-    const RECENTS_KEY = "bp-recent-q";
-    const recents = () => {
-      try { return JSON.parse(localStorage.getItem(RECENTS_KEY)) ?? []; } catch { return []; }
-    };
-    const remember = (q) => {
-      try {
-        const list = [q, ...recents().filter((r) => r !== q)].slice(0, 6);
-        localStorage.setItem(RECENTS_KEY, JSON.stringify(list));
-      } catch {}
-    };
-    const showRecents = () => {
-      const list = recents();
-      if (!list.length || input.value.trim().length >= 2) return;
-      box.innerHTML =
-        `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"><span class="text-small font-bold text-granite">Recent searches</span>` +
-        list.map((q) => `<button type="button" data-recent="${esc(q)}" class="min-h-11 px-1 text-left text-lake underline">${esc(q)}</button>`).join("") +
-        `<button type="button" data-clear-recents class="ml-auto min-h-11 px-1 text-small font-bold text-granite underline">Clear</button></div>`;
-      box.classList.remove("hidden");
-    };
-    box.addEventListener("click", (e) => {
-      const r = e.target.closest("[data-recent]");
-      if (r) { input.value = r.dataset.recent; run(); return; }
-      if (e.target.closest("[data-clear-recents]")) {
-        try { localStorage.removeItem(RECENTS_KEY); } catch {}
-        box.innerHTML = ""; box.classList.add("hidden"); input.focus();
-      }
-      if (e.target.closest("[data-clear-filters]")) {
-        clearFilters();
-      }
-    });
-    input.addEventListener("focus", showRecents);
-
-    // one compact metadata line per result, from the facets baked into the
-    // index: "Bill · 2025-2026 Regular Session · Became law"
-    const metaLine = (filters) => {
-      if (!filters) return "";
-      const first = (k) => filters[k]?.[0];
-      const parts = [first("type"), first("session") ?? first("party"),
-                     first("outcome") ?? first("chamber")].filter(Boolean);
-      return parts.length
-        ? `<span class="mb-0.5 block text-fine text-granite">${esc(parts.join(" · "))}</span>`
-        : "";
-    };
-
-    // an exact identifier should beat fuzzy prose matches
-    const BILL_ID = /^(ab|sb|ajr|sjr|ar|sr)\s*(\d+)$/i;
-    const SEAT = /^(assembly|senate)\s+(?:district\s+)?(\d{1,3})$/i;
-
-    let seq = 0;
-    let results;
-    const saveSearch = () => {
-      const url = new URL(location.href);
-      const type = chips.find(c => c.getAttribute("aria-pressed") === "true")?.dataset.typeChip ?? "";
-      for (const [key, value] of Object.entries({
-        q: input.value.trim(), type,
-        session: type === "Bill|Resolution" ? fSession.value : "",
-        outcome: type === "Bill|Resolution" ? fOutcome.value : "",
-      })) {
-        if (value) url.searchParams.set(key, value);
-        else url.searchParams.delete(key);
-      }
-      history.replaceState(null, "", url);
-    };
-
-    async function run() {
-      const mySeq = ++seq;
-      const q = input.value.trim();
-      const filters = activeFilters();
-      saveSearch();
-      results = null;
-      more.classList.add("hidden");
-      box.innerHTML = "";
-      // the chips only matter once there is something to filter
-      filterBar.classList.toggle("hidden", q.length < 2);
-      filterBar.classList.toggle("flex", q.length >= 2);
-      if (q.length < 2) {
-        box.classList.add("hidden");
-        status.textContent = "";
-        showRecents();
-        return;
-      }
-      status.textContent = "Searching…";
-      try {
-        pagefind ??= await import("/pagefind/pagefind.js");
-        if (mySeq !== seq) return;
-        const search = await pagefind.search(q, { filters });
-        if (mySeq !== seq) return;
-        const seat = q.match(SEAT);
-        if (seat && (!filters.type || filters.type.any.includes("District"))) {
-          box.innerHTML = `<a href="/districts/${seat[1].toLowerCase()}-${Number(seat[2])}/" class="group block px-1 py-3 text-spruce no-underline hover:bg-fog"><span class="mb-0.5 block text-fine text-granite">District</span><span class="font-display font-bold text-lake underline">${seat[1][0].toUpperCase()}${seat[1].slice(1).toLowerCase()} District ${Number(seat[2])}</span></a>`;
-        }
-        results = { seq: mySeq, q, filters, candidates: search.results, offset: 0, count: 0, filter: resultFilter(q, pagefind, filters) };
-        await loadMore(results);
-      } catch {
-        if (mySeq === seq) status.textContent = "Search is unavailable. Try Search again.";
-      }
-    }
-
-    async function loadMore(state) {
-      if (!state || state.seq !== seq) return;
-      more.disabled = true;
-      status.textContent = "Loading results…";
-      const good = [];
-      const start = state.offset;
-      try {
-        while (good.length < 8 && state.offset < state.candidates.length) {
-          const batch = state.candidates.slice(state.offset, state.offset + 8);
-          const loaded = await Promise.all(batch.map(state.filter));
-          if (state.seq !== seq) return;
-          state.offset += batch.length;
-          good.push(...loaded.filter(Boolean));
-        }
-      } catch {
-        if (state.seq === seq) {
-          state.offset = start;
-          state.filter = resultFilter(state.q, pagefind, state.filters);
-          more.disabled = false;
-          more.classList.remove("hidden");
-          status.textContent = "Could not load more results. Try Show more results again.";
-        }
-        return;
-      }
-      const { q, filters } = state;
-      const idMatch = q.match(BILL_ID);
-      if (idMatch) {
-        const ident = `${idMatch[1].toUpperCase()} ${idMatch[2]}`;
-        good.sort((a, b) =>
-          Number((b.meta?.title ?? "").startsWith(ident)) -
-          Number((a.meta?.title ?? "").startsWith(ident)));
-      }
-      if (good.length) remember(q);
-      const anyFilter = Object.keys(filters).length > 0;
-      box.insertAdjacentHTML("beforeend", good
-            .map(
-              (r) => `
-        <a href="${esc(r.url)}" class="block px-1 py-3 text-spruce no-underline hover:bg-fog">
-          ${metaLine(r.filters)}<span class="font-display font-bold text-lake underline">${esc(r.meta?.title ?? r.url)}</span>
-          <span class="mt-0.5 block text-small">…${r.excerpt}…</span>
-        </a>`,
-            )
-            .join(""));
-      state.count += good.length;
-      if (!box.children.length) box.innerHTML = `<div class="px-1 py-3">
-             <p>Nothing matches “${q.replace(/[<>&]/g, "")}”${anyFilter ? " with these filters" : ""}.</p>
-             <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-               ${anyFilter ? '<button type="button" data-clear-filters class="min-h-11 font-bold text-lake underline">Clear filters</button>' : ""}
-               <a href="/my-reps/" class="underline">Find your lawmakers</a>
-               <a href="https://docs.legis.wisconsin.gov/search?q=${encodeURIComponent(q)}" class="underline">Search the official record</a>
-             </p>
-           </div>`;
-      box.classList.remove("hidden");
-      more.disabled = false;
-      more.classList.toggle("hidden", state.offset >= state.candidates.length);
-      status.textContent = state.count
-        ? `${state.count} matches shown, ordered by relevance.${state.offset < state.candidates.length ? " More results available." : ""}`
-        : box.querySelector(":scope > a") ? "District shortcut shown." : "No results.";
-    }
-    more.addEventListener("click", () => loadMore(results));
-
-    input.addEventListener("input", () => {
-      ++seq;
-      more.classList.add("hidden");
-      clearTimeout(timer);
-      timer = setTimeout(run, 300);
-    });
-    document.getElementById("search-form").addEventListener("submit", e => {
-      e.preventDefault();
-      clearTimeout(timer);
-      run();
-    });
-    const restoreSearch = () => {
-      const params = new URLSearchParams(location.search);
-      input.value = params.get("q") ?? "";
-      const type = chips.some(c => c.dataset.typeChip === params.get("type")) ? params.get("type") : "";
-      for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.typeChip === type));
-      fSession.value = params.get("session") ?? "";
-      fOutcome.value = params.get("outcome") ?? "";
-      if (input.value) input.focus();
-      run();
-    };
-    window.addEventListener("popstate", restoreSearch);
-    restoreSearch();
-  </script>
 
 <script>
+  import { store } from "../lib/store";
   import { savedDistrict, saveDistrict, forgetDistrict } from "../lib/district";
   import { forgetCityDistrict, resolveCity, savedCityDistrict } from "../lib/cityDistrict";
   import { districtForAddress, districtForBrowser, LOOKUP_LOAD_ERROR } from "../lib/lookup";
@@ -576,16 +250,24 @@ const FIELD =
     addr?.focus();
   };
 
-  const settle = (d: { ad: number; sd: number }) => {
+  const settle = (d: { ad: number; sd: number }, city: string) => {
     saveDistrict(d);
+    store.remove("bp-home-city");
     showSaved(d);
     render(d);
+    window.dispatchEvent(new CustomEvent("bp-location-change", { detail: { district: d, city } }));
   };
 
   document.getElementById("home-addr-change")?.addEventListener("click", showPrompt);
+  document.getElementById("home-location-edit")?.addEventListener("click", () => {
+    showPrompt();
+    addr?.scrollIntoView({ block: "center" });
+  });
   document.getElementById("home-addr-forget")?.addEventListener("click", () => {
     forgetDistrict();
     forgetCityDistrict();
+    store.remove("bp-home-city");
+    window.dispatchEvent(new CustomEvent("bp-location-change", { detail: { district: null, city: "" } }));
     showPrompt();
     if (addrStatus) addrStatus.textContent = "Forgotten.";
   });
@@ -606,8 +288,8 @@ const FIELD =
       if (addrStatus) addrStatus.textContent = result.error;
       return;
     }
-    await resolveCity(result.lng, result.lat);
-    settle(result.district);
+    const city = await resolveCity(result.lng, result.lat);
+    settle(result.district, city?.t ?? "");
   });
 
   geoBtn?.addEventListener("click", async () => {
@@ -623,11 +305,11 @@ const FIELD =
       if (addrStatus) addrStatus.textContent = result.error;
       return;
     }
-    await resolveCity(result.lng, result.lat);
-    settle(result.district);
+    const city = await resolveCity(result.lng, result.lat);
+    settle(result.district, city?.t ?? "");
     // browser locations can be off by blocks; say so instead of
     // silently saving no council district
-    if (addrStatus && !savedCityDistrict()) {
+    if (addrStatus && !city) {
       addrStatus.textContent =
         "No covered city at your browser's location. If you live in Milwaukee or "
         + "West Allis, enter your street address instead; it is more precise.";
@@ -662,7 +344,7 @@ const FIELD =
     return (
       `<section class="flex min-w-0 items-start gap-4 rounded-[1rem] bg-white/70 p-4 sm:p-5" aria-labelledby="${headingId}">` + portrait +
       '<div class="min-w-0 flex-1">' +
-      `<h2 id="${headingId}" class="t-section text-[1.25rem]"><a href="/legislators/${esc(slim.slug)}/" class="text-spruce no-underline hover:underline">${esc(slim.name)}</a></h2>` +
+      `<h3 id="${headingId}" class="t-section text-[1.25rem]"><a href="/legislators/${esc(slim.slug)}/" class="text-spruce no-underline hover:underline">${esc(slim.name)}</a></h3>` +
       `<p class="text-small text-granite">Your ${title} for <a href="/districts/${house}-${district}/" class="underline">${chamber} District ${district}</a>.` +
       `${slim.party ? ` ${esc(partyWord(slim.party))}.` : ""}</p>` +
       `<p class="mt-2 text-small">${votes} <a href="/legislators/${esc(slim.slug)}/" class="font-bold underline">Full record</a></p>` +

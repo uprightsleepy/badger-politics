@@ -2,7 +2,7 @@
  * Usage: node scripts/verify.mjs  (serves dist/ itself on :8931) */
 import { serveDist, launchBrowser } from "./lib/serve.mjs";
 
-import { waitForNoSearchResults } from "./lib/readiness.mjs";
+import { waitForAddressResult, waitForNoSearchResults } from "./lib/readiness.mjs";
 
 const server = await serveDist(8931);
 
@@ -52,21 +52,35 @@ check("search 'pedophiles' returns no junk matches", degenerateLinks === 0, `${d
 
 // 2. my-reps: West Allis City Hall -> AD 14 (Tenorio) + SD 5 (Hutton).
 // Public fixture: https://www.westalliswi.gov/page/city-facilities-and-hours
-// One bounded retry: the Census geocoder is a third-party round trip and
-// has twice stalled a run that passed minutes later. The assertion is
-// unchanged -- a second timeout still fails the harness.
-let resolved = false;
-for (let attempt = 0; attempt < 2 && !resolved; attempt++) {
+// Keep one retry for a transient failure. Report network failures without logging addresses.
+const census = "https://geocoding.geo.census.gov/";
+let failure;
+page.on("requestfailed", (request) => {
+  if (request.url().startsWith(census)) failure ??= request.failure()?.errorText;
+});
+page.on("response", (response) => {
+  if (response.url().startsWith(census) && response.status() >= 400) {
+    failure = `HTTP ${response.status()}`;
+  }
+});
+for (let attempt = 1; attempt <= 2; attempt++) {
+  failure = null;
   await page.goto("http://127.0.0.1:8931/my-reps/", { waitUntil: "networkidle2" });
   await page.type("#addr", "7525 W Greenfield Ave, West Allis, WI");
   await page.click("#addr-form button[type=submit]");
-  resolved = await page.waitForFunction(
-    () => !document.getElementById("result").classList.contains("hidden"),
-    { timeout: 60000 },
-  ).then(() => true, () => false);
-  if (!resolved) console.log(`geocoder attempt ${attempt + 1} timed out`);
+  try {
+    await waitForAddressResult(page);
+    break;
+  } catch (error) {
+    const detail = failure ? `${error.message} (${failure})` : error.message;
+    console.error(`Geocoder attempt ${attempt} failed: ${detail}`);
+    if (attempt === 2 || /HTTP 4|ACCESS_DENIED/.test(failure ?? "")) {
+      await browser.close();
+      server.close();
+      throw new Error(`Live City Hall lookup failed: ${detail}`);
+    }
+  }
 }
-if (!resolved) throw new Error("my-reps lookup never resolved after 2 attempts");
 const repsText = await page.$eval("#reps", (el) => el.textContent);
 check("West Allis -> Assembly D14 Tenorio", repsText.includes("Angelito Tenorio"), "");
 check("West Allis -> Senate D5 Hutton", repsText.includes("Rob Hutton"), "");
@@ -121,7 +135,7 @@ for (const [path, name] of [["/districts/assembly-14/", "Tenorio"], ["/districts
 await page.goto("http://127.0.0.1:8931/bills/2025/ab656/", { waitUntil: "networkidle2" });
 const body = await page.$eval("body", (el) => el.textContent);
 check("AB 656 says it stopped in committee without a hearing",
-  body.includes("Stopped in committee") && body.includes("never got a public hearing"));
+  (await page.$eval("#status-heading", el => el.textContent.trim())) === "Stopped in Committee" && body.includes("never got a public hearing"));
 check("AB 656 leads with LRB analysis", body.includes("marriageable age"));
 check("footer carries independence disclaimer", body.includes("independent project, not affiliated with the State of Wisconsin"));
 check("GoatCounter script requested", goatRequested, "");

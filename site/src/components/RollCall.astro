@@ -4,6 +4,7 @@
  * letter in dense name lists, with its key beside the list, never a color.
  * The reader's own lawmakers are pinned by the script below. */
 import { chamberName, fmtDate, personSlug } from "../lib/format";
+import { titleCase } from "../lib/titleCase";
 import { safeHref } from "../lib/html";
 import type { VoteEvent } from "../lib/db";
 import { voteRecordsFor } from "../lib/db";
@@ -55,7 +56,7 @@ const abbr = (party: string | null) => (party ? party[0] : "?");
 ---
 <div class="border-t border-rule py-5" data-rollcall data-chamber={event.chamber}>
   <Heading class="t-question">
-    {who} vote{purpose ? ` ${purpose}` : ""}
+    {who} {titleCase(`vote${purpose ? ` ${purpose}` : ""}`)}
   </Heading>
   <p class="mt-1">
     <strong class="figure">{passed ? "Passed" : "Failed"}{event.yes_count != null && `, ${yes} to ${no}`}</strong>
@@ -96,7 +97,7 @@ const abbr = (party: string | null) => (party ? party[0] : "?");
           {groups.filter((g) => g.rows.length).map((group) => (
             <div>
               <SubHeading class="t-label mb-1">
-                {`${group.label} `}<span class="font-semibold text-granite">({group.rows.length})</span>
+                {`${titleCase(group.label)} `}<span class="font-semibold text-granite">({group.rows.length})</span>
               </SubHeading>
               <ul class="text-small">
                 {group.rows.map((r) => (

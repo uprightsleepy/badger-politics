@@ -31,9 +31,8 @@ PUBLISH_JOB = "publish-downloads"
 PUBLISH_TRIGGER = "inputs.target == 'badgerpolitics-prod'"
 
 
-# UTC, the only clock Actions schedules know: 7pm and 8pm Central in summer
-POLICY_CRON = "0 0 * * *"
-PARSER_CRON = "0 1 * * *"
+# The single run always establishes policy evidence before collection.
+PARSER_CRON = "17 1 * * *"
 
 def validate(workflow: dict, name: str) -> list[str]:
     errors = []
@@ -90,6 +89,26 @@ def validate(workflow: dict, name: str) -> list[str]:
                         "cancel-in-progress")) != "false"
                     or "concurrency" in workflow):
                 errors.append("automatic deploys must use dev and serialize releases per target")
+            steps = jobs.get("deploy", {}).get("steps", [])
+            named = {step.get("name"): step for step in steps}
+            for title in ("Generate the data products", "Build every session",
+                          "Verify the built site"):
+                if named.get(title, {}).get("if") != "env.TARGET == 'badgerpolitics-dev'":
+                    errors.append("production must promote dev artifacts without rebuilding")
+            for title, invocation in (
+                ("Resolve the accepted snapshot by execution", "nightly.release resolve"),
+                ("Freeze the validated public artifacts", "nightly.release prepare"),
+                ("Release", "nightly.release promote"),
+                ("Seal verified dev candidate or verify exact promotion", "nightly.release seal"),
+            ):
+                if invocation not in named.get(title, {}).get("run", ""):
+                    errors.append("releases require exact snapshot and verified candidate gates")
+            revision = "${{ github.event.workflow_run.head_sha || github.sha }}"
+            if (jobs.get("validate", {}).get("with", {}).get("source_ref") != revision
+                    or workflow.get("env", {}).get("RELEASE_REVISION") != revision
+                    or any(step.get("with", {}).get("ref") != revision for step in steps
+                           if step.get("uses", "").startswith("actions/checkout@"))):
+                errors.append("CI and deployment must check out the triggering revision")
         needs = workflow.get("jobs", {}).get("deploy", {}).get("needs", [])
         needs = [needs] if isinstance(needs, str) else needs
         if "validate" not in needs:
@@ -113,43 +132,42 @@ def validate(workflow: dict, name: str) -> list[str]:
                 or str(concurrency.get("cancel-in-progress")).lower() != "false"):
             errors.append("nightly parser requires a fixed, non-cancelling concurrency group")
         schedules = events.get("schedule", []) if isinstance(events, dict) else []
-        if schedules != [
-            {"cron": POLICY_CRON},
-            {"cron": PARSER_CRON},
-        ]:
-            errors.append("nightly parser requires separate daily policy and parser schedules")
+        if schedules != [{"cron": PARSER_CRON}]:
+            errors.append("nightly parser requires one policy-first daily schedule")
         policies = workflow.get("jobs", {}).get("policies", {})
-        policy_trigger = f"inputs.policy_only || github.event.schedule == '{POLICY_CRON}'"
+        if policies.get("env", {}).get("CYCLE") != "${{ vars.PIPELINE_CYCLE || '' }}":
+            errors.append("policies: preflight must use the configured pipeline cycle")
         if (policies.get("needs") != "validate" or policies.get("environment") != "nightly-parser"
-                or policies.get("if") != policy_trigger
+                or "if" in policies
                 or str(policies.get("timeout-minutes")) != "30"):
             errors.append("policies: require validation, environment, and a policy-only trigger")
         policy_steps = policies.get("steps", [])
-        for command in ("acquire", "policies refresh", "release"):
-            invocation = "nightly.policies refresh" if command == "policies refresh" else (
-                f"nightly {command}")
+        for command, invocation in (
+            ("acquire", 'nightly.coordinator --resume-run "$RESUME_RUN"'),
+            ("policies refresh", "nightly.policies refresh --scoped"),
+            ("release", "nightly release"),
+        ):
             matches = [s for s in policy_steps
                        if s.get("run") == f"uv run --locked python -m {invocation}"]
             if len(matches) != 1 or (command == "release" and matches[0].get("if") != "always()"):
                 errors.append("policies: require the lock, refresh, and unconditional release")
         legislature = workflow.get("jobs", {}).get("legislature", {})
-        if legislature.get("if") != (
-            "${{ !inputs.policy_only && github.event.schedule != '" + POLICY_CRON + "' }}"
-        ):
+        if legislature.get("if") != "${{ !inputs.policy_only }}":
             errors.append("legislature: must not collect records during a policy-only run")
-        previous = "validate"
+        previous = "policies"
         for stage in STAGES:
             if stage == "finance-committees":
                 previous = "finance-months"
             job = workflow.get("jobs", {}).get(stage, {})
-            if (job.get("needs") != previous
+            expected_needs = "policies" if stage == "legislature" else [previous, "policies"]
+            if (job.get("needs") != expected_needs
                     or job.get("uses") != "./.github/workflows/parser-stage.yml"
                     or job.get("with", {}).get("stage") != stage):
                 errors.append(f"{stage}: parser stages must use the helper and run sequentially")
             previous = stage
         months = workflow.get("jobs", {}).get("finance-months", {})
         strategy = months.get("strategy", {})
-        if (months.get("needs") != "finance-audit"
+        if (months.get("needs") != ["finance-audit", "policies"]
                 or months.get("uses") != "./.github/workflows/parser-stage.yml"
                 or months.get("with", {}).get("stage") != "finance-month"
                 or months.get("with", {}).get("month") != "${{ matrix.month }}"
@@ -159,7 +177,7 @@ def validate(workflow: dict, name: str) -> list[str]:
                     "month": "${{ fromJSON(needs.finance-audit.outputs.months) }}"}):
             errors.append("finance-months: require the complete frozen matrix, one job at a time")
         finish = workflow.get("jobs", {}).get("finish", {})
-        if set(finish.get("needs", [])) != {"validate", "finance-months", *STAGES}:
+        if set(finish.get("needs", [])) != {"validate", "policies", "finance-months", *STAGES}:
             errors.append("finish: must await every parser job before releasing the lock")
         if finish.get("if") != (
             "always() && needs.validate.result == 'success'"
@@ -168,6 +186,8 @@ def validate(workflow: dict, name: str) -> list[str]:
             errors.append("finish: must not publish or acquire a lock during policy-only runs")
     if name == "parser-stage.yml":
         job = workflow.get("jobs", {}).get("stage", {})
+        if job.get("env", {}).get("CYCLE") != "${{ vars.PIPELINE_CYCLE || '' }}":
+            errors.append("parser helper must use the configured pipeline cycle")
         if (set(events) != {"workflow_call"} or job.get("environment") != "nightly-parser"
                 or job.get("if") != "github.ref == 'refs/heads/main'"
                 or str(job.get("timeout-minutes")) != "330"):
@@ -178,13 +198,28 @@ def validate(workflow: dict, name: str) -> list[str]:
             errors.append("parser helper requires a private shared policy report")
         steps = job.get("steps", [])
         policy_indices = [i for i, s in enumerate(steps)
-                          if s.get("run") == "uv run --locked python -m nightly.policies restore"]
+                          if s.get("run") == (
+                              "uv run --locked python -m nightly.policies restore --scoped")]
         run_indices = [i for i, s in enumerate(steps)
                        if s.get("name") == "Run collection or parsing (private diagnostics)"]
         if (len(policy_indices) != 1 or len(run_indices) != 1
                 or policy_indices[0] >= run_indices[0]
                 or steps[policy_indices[0]].get("if") != "steps.restore.outputs.needed == 'true'"):
             errors.append("parser helper must restore policy checks before collection")
+        strategy = job.get("strategy", {})
+        if (str(strategy.get("max-parallel")) != "1"
+                or str(strategy.get("fail-fast")).lower() != "false"):
+            errors.append("collector units must run serially and preserve independent progress")
+        for operation in ("restore-progress", "save-progress"):
+            matching = [s for s in steps if f"nightly {operation}" in s.get("run", "")]
+            if (len(matching) != 1 or operation == "save-progress"
+                    and matching[0].get("if") != (
+                        "always() && steps.restore.outputs.needed == 'true'")):
+                errors.append("collector units require verified restore and unconditional save")
+        diagnostics = [s for s in steps if "nightly logs" in s.get("run", "")]
+        if (len(diagnostics) != 1
+                or '--unit "$COLLECTOR_UNIT"' not in diagnostics[0]["run"]):
+            errors.append("collector diagnostics must preserve each unit's identity")
         for step in job.get("steps", []):
             if step.get("uses", "").startswith(("actions/cache", "actions/upload-artifact")):
                 errors.append("parser data must not enter Actions caches or artifacts")

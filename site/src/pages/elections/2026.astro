@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 /** Everything on Wisconsin's November 2026 ballot, answer first: the
  * reader's own races when an address is saved, then every statewide
  * office, the U.S. House, the amendment questions and every legislative
@@ -9,14 +10,14 @@ import { PLACES_KEY } from "../../lib/placesKey";
 import FilterBar from "../../components/FilterBar.astro";
 import ElectionResult from "../../components/ElectionResult.astro";
 import {
-  sittingPeople, electionFor, personIdByName, statewideRaces, statewideHistory,
+  races2026, election2026For as electionFor, personIdByName, statewideRaces, statewideHistory,
   lastMarginFor, statewideCountiesFor, ballotPhase, writeInPending, ballotMeasures, houseRaces, meta,
 } from "../../lib/db";
 import { fmtDate, partyWord, personSlug } from "../../lib/format";
 import { esc } from "../../lib/html";
 import { ballotStatus, mapsNote, raceSentenceHtml, seatOffice, STATEWIDE_OFFICES, writeInSentence } from "../../lib/ballot";
 
-const seats = sittingPeople()
+const seats = races2026()
   .map((p) => ({
     person: p,
     election: electionFor(p.id),
@@ -148,12 +149,12 @@ const chambers = [
 ---
 
 <Base
-  title="2026 elections"
+  title="2026 Elections"
   description="Everything on Wisconsin's November 2026 ballot: all five statewide constitutional offices, every U.S. House and legislative seat, with incumbents, retirements, and qualified candidates."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">On the ballot: November 3, 2026</h1>
+    <h1 class="t-display">On the Ballot: November 3, 2026</h1>
     <p class="sm:text-lead">
       Every Wisconsin voter will choose a governor and four other statewide officers and a member of the
       U.S. House{measures.length > 0 && <>, and answer {(["", "one", "two", "three", "four", "five", "six"][measures.length] || measures.length.toLocaleString())} constitutional amendment {measures.length === 1 ? "question" : "questions"}</>}.
@@ -174,7 +175,7 @@ const chambers = [
   {/* A voter wants their own ballot, not all 132 seats. Filled in from the
       district saved in this browser; the prompt shows until then. */}
   <section id="my-ballot" class="sheet mt-8 max-w-[60rem] p-5 sm:p-7" aria-labelledby="my-ballot-heading">
-    <h2 id="my-ballot-heading" class="t-section text-[1.375rem]">Your ballot</h2>
+    <h2 id="my-ballot-heading" class="t-section text-[1.375rem]">Your Ballot</h2>
     <div id="my-ballot-empty">
       <p class="mt-2 max-w-[47.5rem]">
         Every voter in Wisconsin sees the statewide offices below. Which legislative and U.S. House
@@ -191,7 +192,7 @@ const chambers = [
   </section>
 
   <section class="mt-12" aria-labelledby="statewide-heading">
-    <h2 id="statewide-heading" class="t-section">Statewide offices</h2>
+    <h2 id="statewide-heading" class="t-section">Statewide Offices</h2>
     <p class="mt-2 max-w-[47.5rem] text-small text-granite">
       All five constitutional offices are on every ballot in the state. Past results are the
       Elections Commission's certified canvasses. Judges are elected in the spring: see past
@@ -200,7 +201,7 @@ const chambers = [
     <div class="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-2">
       {statewide.map((o) => (
         <article class="flex min-w-0 flex-col gap-3 border-t border-rule pt-4" aria-labelledby={`office-${o.key.toLowerCase().replace(/\s+/g, "-")}`}>
-          <h3 id={`office-${o.key.toLowerCase().replace(/\s+/g, "-")}`} class="t-section text-[1.375rem]">{o.label}</h3>
+          <h3 id={`office-${o.key.toLowerCase().replace(/\s+/g, "-")}`} class="t-section text-[1.375rem]">{titleCase(o.label)}</h3>
           {o.incumbent && (
             <p>
               {o.retiring
@@ -233,7 +234,7 @@ const chambers = [
           {o.last.length > 0 && (
             <ElectionResult
               id={`last-${o.key.toLowerCase().replace(/\s+/g, "-")}`}
-              title={`The ${o.last[0].year} result`}
+              title={`The ${o.last[0].year} Result`}
               context={`for ${o.label.toLowerCase()}`}
               candidates={o.last}
               total={o.lastTotal}
@@ -323,7 +324,7 @@ const chambers = [
 
   {measures.length > 0 && (
     <section class="mt-12 max-w-[47.5rem]" aria-labelledby="measures-heading">
-      <h2 id="measures-heading" class="t-section">Constitutional amendments</h2>
+      <h2 id="measures-heading" class="t-section">Constitutional Amendments</h2>
       <p class="mt-2 text-small text-granite">
         Every ballot in the state carries {measures.length === 1 ? "this question" : "these questions"}. A yes vote
         changes the constitution; a no vote leaves it as it is.
@@ -456,7 +457,7 @@ const chambers = [
             race("senate", saved.sd, data.senate?.[saved.sd]) +
             `</div>` +
             (statewide
-              ? `<h3 class="t-question mt-6 border-t border-rule pt-5">Statewide, for every voter</h3>` +
+              ? `<h3 class="t-question mt-6 border-t border-rule pt-5">Statewide, for Every Voter</h3>` +
                 `<ul class="mt-2 flex flex-col gap-1.5">${statewide}</ul>`
               : "") +
             `<p class="mt-5 text-fine text-granite">${data.phase === "general"

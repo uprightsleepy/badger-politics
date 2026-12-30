@@ -34,7 +34,7 @@ const { first, last } = pageBounds(page, total);
 ---
 
 <Base
-  title={`${person.name}${seat}: every bill, page ${page} of ${pages}`}
+  title={`${person.name}${seat}: Every Bill, Page ${page} of ${pages}`}
   description={`Bills ${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()} that ${person.name} led or signed onto in the Wisconsin ${chamberName(person.chamber)}, from each bill's official history.`}
   noindex
   searchable={false}
@@ -46,7 +46,7 @@ const { first, last } = pageBounds(page, total);
 >
   <div class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href={`${base}/`} class="self-start text-small underline">{person.name}</a>
-    <h1 class="t-display">Every bill they led or signed on to</h1>
+    <h1 class="t-display">Every Bill They Led or Signed on To</h1>
     <p class="sm:text-lead">
       {total.toLocaleString()} in all, newest first. Signing on adds a name in
       support; it isn't the same as leading a bill. Showing

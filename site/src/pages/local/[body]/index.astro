@@ -62,7 +62,7 @@ const mayor = presiding.find(isMayor);
   </header>
 
   <section class="mt-8 max-w-[47.5rem]" aria-labelledby="next-heading">
-    <h2 id="next-heading" class="t-section text-[1.375rem]">Next meeting</h2>
+    <h2 id="next-heading" class="t-section text-[1.375rem]">Next Meeting</h2>
     {nextMeetings.length > 0 ? (
       <>
         {nextMeetings.map((m) => (
@@ -118,7 +118,7 @@ const mayor = presiding.find(isMayor);
 
   {dissent.length > 0 && (
     <section class="mt-12 max-w-[60rem]" aria-labelledby="dissent-heading">
-      <h2 id="dissent-heading" class="t-section">Recent votes where someone voted no</h2>
+      <h2 id="dissent-heading" class="t-section">Recent Votes Where Someone Voted No</h2>
       <p class="mt-2 max-w-[47.5rem] text-small text-granite">
         {dissent.length < DISSENT_LIMIT
           ? dissent.length === 1 ? "The one item with a recorded no." : `All ${dissent.length.toLocaleString()} items with at least one recorded no, newest first.`

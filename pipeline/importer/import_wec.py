@@ -310,6 +310,7 @@ def overlay(csv_path: Path, db_path: Path, cycle: int, primary: Path | None = No
              for office, open_ in sorted(pending.items()) for party, reason in open_])
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('wec_ballot_phase', ?)",
                      ("general" if primary else "primary",))
+        conn.execute("INSERT OR REPLACE INTO meta VALUES ('wec_cycle', ?)", (str(cycle),))
         conn.execute("DELETE FROM statewide_races")
         conn.executemany(
             "INSERT INTO statewide_races (office, incumbent, incumbent_noncandidacy,"

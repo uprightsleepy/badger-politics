@@ -170,8 +170,12 @@ class SourceAccess:
                 f" expected {expected['status']}; unexpected final URL: {url != expected['url']});"
                 " review scraper/README.md"
             )
-        if "sha256" in expected and robots_fingerprint(response.text) != expected["sha256"]:
-            raise SourceAccessError(f"Robots directives changed for {host}; review required")
+        if "sha256" in expected:
+            observed = robots_fingerprint(response.text)
+            if observed != expected["sha256"]:
+                raise SourceAccessError(
+                    f"Robots directives changed for {host} (SHA-256 {observed}), review required"
+                )
         # The Senate redirects to a specific missing-page document (documented
         # in the review). Never treat arbitrary 200 HTML as an empty robots file.
         if expected.get("missing_page") and "text/html" not in response.headers.get(
@@ -230,9 +234,20 @@ class SourceAccess:
             "X-RateLimit-Remaining"
         ) == "0" or retry_required:
             self.stopped.add(host)
+            # A 403 alone gives no retry time. Never log arbitrary response headers.
+            timing = []
+            for name in ("Retry-After", "X-RateLimit-Reset"):
+                value = response.headers.get(name)
+                if value is not None:
+                    if re.fullmatch(r"[0-9]{1,15}", value.strip()):
+                        unit = "s" if name == "Retry-After" else ""
+                        timing.append(f"{name} {value.strip()}{unit}")
+                    else:
+                        timing.append("review retry headers")
+            detail = ", ".join(timing) or "no retry timing supplied"
             raise SourceAccessError(
-                f"Collection stopped for {host} (HTTP {response.status_code}); "
-                "honor Retry-After/rate-limit reset before restarting"
+                f"Collection stopped for {host} (HTTP {response.status_code}, {detail}). "
+                "Review access and honor any retry delay before restarting"
             )
 
 

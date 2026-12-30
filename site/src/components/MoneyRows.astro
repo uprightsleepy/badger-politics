@@ -2,14 +2,19 @@
 /** A ranked money list: the first rows in view, the rest one tap away in
  * the same order. Every row stays in the page and the search index. */
 import MoneyRow, { type MoneyRowData } from "./MoneyRow.astro";
+import { moneyBarWidths } from "../lib/moneyComparison";
 interface Props {
   rows: MoneyRowData[];
   /** Names the list for the "show more" control. */
   label: string;
   initial?: number;
   ranked?: boolean;
+  /** Opt-in overview charts; other pages keep their existing lists. */
+  bars?: boolean;
+  barMaximum?: number;
 }
-const { rows, label, initial = 10, ranked = true } = Astro.props;
+const { rows, label, initial = 10, ranked = true, bars = false, barMaximum } = Astro.props;
+const widths = bars ? moneyBarWidths(rows.map(r => r.comparison ?? r.amount), barMaximum) : null;
 const first = rows.slice(0, initial);
 const rest = rows.slice(initial);
 const ListTag = ranked ? "ol" : "ul";
@@ -17,7 +22,7 @@ const ListTag = ranked ? "ol" : "ul";
 {rows.length > 0 && (
   <div>
     <ListTag class="border-b border-rule" role="list">
-      {first.map((r, i) => <MoneyRow r={r} n={i + 1} ranked={ranked} />)}
+      {first.map((r, i) => <MoneyRow r={r} n={i + 1} ranked={ranked} barPercent={widths?.[i]} />)}
     </ListTag>
     {rest.length > 0 && (
       <details class="group">
@@ -26,7 +31,7 @@ const ListTag = ranked ? "ol" : "ul";
           <span class="hidden group-open:inline">Show fewer<span class="sr-only"> in {label}</span></span>
         </summary>
         <ListTag class="border-b border-rule" role="list" start={ranked ? initial + 1 : undefined}>
-          {rest.map((r, i) => <MoneyRow r={r} n={initial + i + 1} ranked={ranked} />)}
+          {rest.map((r, i) => <MoneyRow r={r} n={initial + i + 1} ranked={ranked} barPercent={widths?.[initial + i]} />)}
         </ListTag>
       </details>
     )}

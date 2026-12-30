@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 import Base from "../../layouts/Base.astro";
 import VoteHeatmap from "../../components/VoteHeatmap.astro";
 import MoneyFilters from "../../components/MoneyFilters.astro";
@@ -236,12 +237,12 @@ const ledSentence =
     {glance.length > 0 && (
       <section class="p-glance sheet flex flex-col gap-4 p-5 sm:px-8 sm:py-7" aria-labelledby="glance-heading">
         <div class="flex flex-col gap-1">
-          <h2 id="glance-heading" class="t-section">At a glance</h2>
+          <h2 id="glance-heading" class="t-section">At a Glance</h2>
           <p class="text-small text-granite">This session's record, each number next to how the rest of the {chamber} compares.</p>
         </div>
         {glance.map((a) => (
           <div class="flex flex-col gap-1.5 border-t border-rule pt-4">
-            <h3 class="t-question">{a.q}</h3>
+            <h3 class="t-question">{titleCase(a.q)}</h3>
             <Fragment set:html={a.html} />
           </div>
         ))}
@@ -269,13 +270,13 @@ const ledSentence =
 
       {sitting && election && ballot.kind === "future" && (
         <section class="flex flex-col gap-1.5" aria-labelledby="ballot-heading">
-          <h2 id="ballot-heading" class="t-label text-[1.1875rem]">Next election</h2>
+          <h2 id="ballot-heading" class="t-label text-[1.1875rem]">Next Election</h2>
           <p>This seat is next on the ballot in November {election.cycle_year}.</p>
         </section>
       )}
       {sitting && election && ballot.kind !== "future" && (
         <section class="flex flex-col gap-1.5" aria-labelledby="ballot-heading">
-          <h2 id="ballot-heading" class="t-label text-[1.1875rem]">November {election.cycle_year} ballot</h2>
+          <h2 id="ballot-heading" class="t-label text-[1.1875rem]">November {election.cycle_year} Ballot</h2>
           {ballot.kind === "on-ballot" && <p>They're on the ballot.</p>}
           {ballot.kind === "not-running" && <p>They're not on the November ballot.</p>}
           {ballot.kind === "pending" && <p>The candidate list isn't posted yet.</p>}
@@ -307,7 +308,7 @@ const ledSentence =
 
       {serviceSpans.length > 0 && (
         <section class="flex flex-col gap-1.5" aria-labelledby="service-heading">
-          <h2 id="service-heading" class="t-label text-[1.1875rem]">Time in office</h2>
+          <h2 id="service-heading" class="t-label text-[1.1875rem]">Time in Office</h2>
           <ul class="flex flex-col gap-1.5">
             {serviceSpans.map((s) => (
               <li>
@@ -327,7 +328,7 @@ const ledSentence =
 
       {agreement.length > 0 && (
         <section class="flex flex-col gap-1.5" aria-labelledby="party-heading">
-          <h2 id="party-heading" class="t-label text-[1.1875rem]">Voting with their party, by session</h2>
+          <h2 id="party-heading" class="t-label text-[1.1875rem]">Voting with Their Party, by Session</h2>
           <ul class="flex flex-col gap-1">
             {agreement.slice(0, 3).map((a) => (
               <li>
@@ -342,7 +343,7 @@ const ledSentence =
 
       {history.length > 0 && (
         <section class="flex flex-col gap-1.5" aria-labelledby="results-heading">
-          <h2 id="results-heading" class="t-label text-[1.1875rem]">Past results for this seat</h2>
+          <h2 id="results-heading" class="t-label text-[1.1875rem]">Past Results for This Seat</h2>
           {history.map((h) => (
             <div class="border-t border-rule pt-2">
               <p class="text-fine font-semibold text-granite">November {h.year}{mapsNote(h.year) && <span class="font-normal">, {mapsNote(h.year)}</span>}</p>
@@ -404,7 +405,7 @@ const ledSentence =
       </nav>
 
       <section class="flex flex-col gap-3" aria-labelledby="bills-led">
-        <h2 id="bills-led" class="t-section scroll-mt-4">Bills they led</h2>
+        <h2 id="bills-led" class="t-section scroll-mt-4">Bills They Led</h2>
         <p class="max-w-[45rem]">
           <PlainText text={`Bills where ${person.name} is the lead [[author|author]], the first name on the bill. The text itself is drafted by the [[lrb|Legislative Reference Bureau]], the Legislature's nonpartisan drafting office.`} />
         </p>
@@ -449,7 +450,7 @@ const ledSentence =
 
       {coauthored.length + cosponsored.length > 0 && (
         <section class="flex flex-col gap-3" aria-labelledby="signed-on">
-          <h2 id="signed-on" class="t-section scroll-mt-4">Bills they signed on to</h2>
+          <h2 id="signed-on" class="t-section scroll-mt-4">Bills They Signed on To</h2>
           <p class="max-w-[45rem]">
             <PlainText text="[[cosponsor|Signing on]] adds their name in support of someone else's bill. It isn't the same as leading it." />
           </p>
@@ -489,7 +490,7 @@ const ledSentence =
 
       {sitting && (
         <section class="flex flex-col gap-3" aria-labelledby="money">
-          <h2 id="money" class="t-section scroll-mt-4">Campaign money</h2>
+          <h2 id="money" class="t-section scroll-mt-4">Campaign Money</h2>
           <MoneyFilters fragmentBase={`/legislators/${slug}/money/`} />
           <div data-money-views>
             {moneyViews().filter((view) => view.isDefault).map((view) => (
@@ -503,7 +504,7 @@ const ledSentence =
 
       {keyVotes.length > 0 && (
         <section class="flex flex-col gap-3" aria-labelledby="key-votes">
-          <h2 id="key-votes" class="t-section scroll-mt-4">Key votes</h2>
+          <h2 id="key-votes" class="t-section scroll-mt-4">Key Votes</h2>
           <p class="max-w-[45rem]">
             Picked by rule, not by us: each chamber's final recorded passage
             vote on bills that became law, every recorded floor vote decided by
@@ -570,7 +571,7 @@ const ledSentence =
 
       {breaks.length > 0 && (
         <section class="flex flex-col gap-3" aria-labelledby="party-breaks">
-          <h2 id="party-breaks" class="t-section scroll-mt-4">Votes against their party</h2>
+          <h2 id="party-breaks" class="t-section scroll-mt-4">Votes Against Their Party</h2>
           <p class="max-w-[45rem]">
             <span class="figure">{breaks.length.toLocaleString()}</span> roll calls where {person.name} voted
             the opposite way from most {partyPlural} who voted yes or no. Ties
@@ -602,7 +603,7 @@ const ledSentence =
 
       {attendanceBlocks.length > 0 && (
         <section class="flex flex-col gap-3" aria-labelledby="attendance">
-          <h2 id="attendance" class="t-section scroll-mt-4">Floor attendance</h2>
+          <h2 id="attendance" class="t-section scroll-mt-4">Floor Attendance</h2>
           <p class="max-w-[45rem]">
             One square for each day of recorded floor votes in their chamber.
             While in office: <span class="figure">{votesTotal.toLocaleString()}</span> votes across
@@ -656,7 +657,7 @@ const ledSentence =
       )}
 
       <section class="flex flex-col gap-3" aria-labelledby="vote-history">
-        <h2 id="vote-history" class="t-section scroll-mt-4">Every vote</h2>
+        <h2 id="vote-history" class="t-section scroll-mt-4">Every Vote</h2>
         <p class="max-w-[45rem]">
           <PlainText text={voteTotal > 0
             ? `Their [[roll-call|roll call]] votes, newest first: ${voteTotal.toLocaleString()} in all.`
