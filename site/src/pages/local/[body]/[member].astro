@@ -168,10 +168,10 @@ const seatBasis = safeHref(member.seat_basis);
 
     <div class="c-body flex max-w-[47.5rem] flex-col gap-12">
       <section class="flex flex-col gap-5" aria-labelledby="record-heading">
-        <h2 id="record-heading" class="t-section">Their record</h2>
+        <h2 id="record-heading" class="t-section">Their Record</h2>
         {attendance.meetings > 0 && (
           <div class="flex flex-col gap-1">
-            <h3 class="t-question">Do they show up?</h3>
+            <h3 class="t-question">Do They Show Up?</h3>
             <p>
               {rated
                 ? <>Present at <span class="figure">{attendance.present.toLocaleString()}</span> of {plural(attendance.meetings, "meeting", "meetings")} where the roll was called ({pct(attendance.present, attendance.meetings)}).</>
@@ -183,7 +183,7 @@ const seatBasis = safeHref(member.seat_basis);
           </div>
         )}
         <div class="flex flex-col gap-1">
-          <h3 class="t-question">How often do they vote no?</h3>
+          <h3 class="t-question">How Often Do They Vote No?</h3>
           <p>
             {stats.total === 0
               ? <>No votes are recorded for them yet. The complete record is in <a href={body.insite_url} class="underline">the city's own system</a>.</>
@@ -202,7 +202,7 @@ const seatBasis = safeHref(member.seat_basis);
         </div>
         {outcomes.decided > 0 && (
           <div class="flex flex-col gap-1">
-            <h3 class="t-question">How often are they on the losing side?</h3>
+            <h3 class="t-question">How Often Are They on the Losing Side?</h3>
             <p>
               {outcomes.decided === 1
                 ? <>Their one yes-or-no vote on an item with a recorded outcome {outcomes.lost === 1 ? "went the other way from" : "matched"} the council's result.</>
@@ -213,7 +213,7 @@ const seatBasis = safeHref(member.seat_basis);
         )}
         {presiding && (
           <div class="flex flex-col gap-1">
-            <h3 class="t-question">When do they vote?</h3>
+            <h3 class="t-question">When Do They Vote?</h3>
             <p>
               The mayor votes only to break a tie. {member.name} broke {tieBreaks.length === 1 ? "one tie" : `${tieBreaks.length.toLocaleString()} ties`} on
               record{joinedAyes > 0 ? `, and ${plural(joinedAyes, "more recorded Aye", "more recorded Ayes")} joined an already unanimous council` : ""}.
@@ -222,7 +222,7 @@ const seatBasis = safeHref(member.seat_basis);
         )}
         {motionCount > 0 && (
           <div class="flex flex-col gap-1">
-            <h3 class="t-question">What have they moved?</h3>
+            <h3 class="t-question">What Have They Moved?</h3>
             <p>The council's record names {member.name} as the mover of {plural(motionCount, "item", "items")}.</p>
           </div>
         )}
@@ -246,7 +246,7 @@ const seatBasis = safeHref(member.seat_basis);
 
       {tieBreaks.length > 0 && (
         <section aria-labelledby="ties-heading">
-          <h2 id="ties-heading" class="t-section">Tie-breaking votes: {tieBreaks.length.toLocaleString()}</h2>
+          <h2 id="ties-heading" class="t-section">Tie-Breaking Votes: {tieBreaks.length.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">The other members split evenly; the mayor's vote decided. Newest first.</p>
           <div class="mt-3">
             <MoreRows rest={rest(tieBreaks).length} label="tie-breaking votes">
@@ -259,7 +259,7 @@ const seatBasis = safeHref(member.seat_basis);
 
       {soleNoes.length > 0 && (
         <section aria-labelledby="sole-heading">
-          <h2 id="sole-heading" class="t-section">The only no vote: {soleNoes.length.toLocaleString()}</h2>
+          <h2 id="sole-heading" class="t-section">The Only No Vote: {soleNoes.length.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">
             Items where {member.name} cast the only no. The vote is on the action named, which may be a
             referral or postponement rather than final passage.
@@ -276,7 +276,7 @@ const seatBasis = safeHref(member.seat_basis);
 
       {dissentVotes.length > 0 && (
         <section aria-labelledby="dissent-heading">
-          <h2 id="dissent-heading" class="t-section">Votes where someone voted no: {dissentVotes.length.toLocaleString()}</h2>
+          <h2 id="dissent-heading" class="t-section">Votes Where Someone Voted No: {dissentVotes.length.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">
             {member.name}'s vote and the council's tally on every item with at least one no. The vote is on the
             action named, which may be a referral or postponement rather than final passage.
@@ -293,7 +293,7 @@ const seatBasis = safeHref(member.seat_basis);
 
       {motionCount > 0 && (
         <section aria-labelledby="motions-heading">
-          <h2 id="motions-heading" class="t-section">Items they moved: {motionCount.toLocaleString()}</h2>
+          <h2 id="motions-heading" class="t-section">Items They Moved: {motionCount.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">
             {motionCount > RECENT ? `The ${RECENT.toLocaleString()} most recent items` : "Items"} the council's record names {member.name} as the mover of, newest first.
           </p>
@@ -307,7 +307,7 @@ const seatBasis = safeHref(member.seat_basis);
       )}
 
       {stats.total > 0 && <section aria-labelledby="recent-heading">
-        <h2 id="recent-heading" class="t-section">Recent votes</h2>
+        <h2 id="recent-heading" class="t-section">Recent Votes</h2>
         <p class="mt-2 text-small text-granite">
           {stats.total > RECENT
             ? `The ${RECENT.toLocaleString()} most recent of ${plural(stats.total, "recorded vote", "recorded votes")}, newest first.`

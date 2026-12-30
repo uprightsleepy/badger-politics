@@ -6,11 +6,11 @@ import Base from "../layouts/Base.astro";
 
 const KINDS: [string, string][] = [
   ["bills", "Bills"],
-  ["legislators", "State lawmakers"],
+  ["legislators", "State Lawmakers"],
   ["committees", "Committees"],
-  ["races", "2026 races"],
+  ["races", "2026 Races"],
   ["districts", "Districts"],
-  ["council", "City council members"],
+  ["council", "City Council Members"],
 ];
 ---
 
@@ -64,14 +64,14 @@ const KINDS: [string, string][] = [
   </div>
 
   <section id="follow-portable" hidden class="mt-12 max-w-[47.5rem]" aria-labelledby="follow-portable-heading">
-    <h2 id="follow-portable-heading" class="t-section">Take what you follow with you</h2>
-    <h3 class="t-question mt-5">In a feed reader</h3>
+    <h2 id="follow-portable-heading" class="t-section">Take What You Follow with You</h2>
+    <h3 class="t-question mt-5">In a Feed Reader</h3>
     <p class="mt-1.5">
       One file with a feed for each bill, state lawmaker, committee and council member you follow, for any feed
       reader to import. Districts and races don't have feeds, so they aren't in it.
     </p>
     <button id="follow-opml" type="button" class="btn btn-secondary mt-3">Download the feeds (OPML)</button>
-    <h3 class="t-question mt-8">On another device</h3>
+    <h3 class="t-question mt-8">On Another Device</h3>
     <p class="mt-1.5">
       Open this link on your other phone or computer and it will offer to add everything here. The list rides in
       the link itself, after the “#”, the part of a link browsers never send to a server, ours included. Anyone
@@ -350,7 +350,7 @@ const KINDS: [string, string][] = [
       const no = document.getElementById("follow-import-no")!;
       const WORDS: Record<string, [string, string]> = {
         bills: ["bill", "bills"], legislators: ["state lawmaker", "state lawmakers"],
-        committees: ["committee", "committees"], races: ["2026 race", "2026 races"],
+        committees: ["committee", "committees"], races: ["2026 race", "2026 Races"],
         districts: ["district", "districts"], council: ["council member", "council members"],
       };
       const counts = incoming
@@ -369,7 +369,7 @@ const KINDS: [string, string][] = [
         h1.focus();
       };
       if (incoming && counts.length) {
-        heading.textContent = "Add follows from another device?";
+        heading.textContent = "Add Follows from Another Device?";
         document.getElementById("follow-import-text")!.textContent =
           `This link carries ${counts.length > 1 ? `${counts.slice(0, -1).join(", ")} and ${counts.at(-1)}` : counts[0]}. ` +
           "Anything you already follow here stays as it is.";
@@ -379,7 +379,7 @@ const KINDS: [string, string][] = [
           done(added ? `Added ${added.toLocaleString()} new item${added === 1 ? "" : "s"}.` : "You already follow everything in that link.");
         });
       } else {
-        heading.textContent = "This link's follow list can't be read";
+        heading.textContent = "This Link's Follow List Can't Be Read";
         document.getElementById("follow-import-text")!.textContent =
           "It may have been cut off or changed, so nothing was added. Ask for a fresh link from the other device.";
         yes.hidden = true;

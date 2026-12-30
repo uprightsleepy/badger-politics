@@ -1,0 +1,69 @@
+---
+import HearingRow from "./HearingRow.astro";
+import { upcomingHearings } from "../lib/db";
+import { homeActivityData } from "../lib/homeActivityData";
+import { selectHomeActivity } from "../lib/homeActivity";
+import { wisconsinToday } from "../lib/today";
+import { fmtDate } from "../lib/format";
+import { safeHref } from "../lib/html";
+const today = wisconsinToday();
+const data = homeActivityData(today);
+const rows = selectHomeActivity(data, null, "", "statewide", "all");
+const hearings = upcomingHearings(today).slice(0, 3);
+const labels = { legislation: "Bills & votes", money: "Campaign money", meetings: "Meetings" };
+---
+<div class="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+  <section id="timeline" class="min-w-0 scroll-mt-4" aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading" class="t-section">Latest Recorded Activity</h2>
+    <p class="mt-4 text-small text-granite" role="note">Campaign receipts go to candidates' committees, not to bills. Their place in this timeline does not imply a connection to a vote. Money dates are contribution dates; reports may arrive later or be amended. Individual donors are aggregated.</p>
+    <section id="home-following" class="mt-5 rounded-xl border border-rule p-4" aria-labelledby="home-following-heading" hidden>
+      <h3 id="home-following-heading" class="t-question">Following · First for You</h3>
+      <p id="home-following-status" class="mt-2 text-small text-granite" role="status"></p>
+      <ol id="home-following-rows" class="mt-3" role="list"></ol>
+      <a class="mt-3 inline-block underline" href="/following/">See everything you follow</a>
+    </section>
+    <div id="home-scope-controls" class="mt-5" hidden>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Activity location">
+        <button type="button" data-home-scope="area" class="chip" aria-pressed="false">Your area</button>
+        <button type="button" data-home-scope="statewide" class="chip" aria-pressed="true">Across Wisconsin</button>
+        <button id="home-location-edit" type="button" class="btn btn-secondary">Set or change your districts</button>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <label for="home-city" class="text-small font-bold">City records</label>
+        <select id="home-city" class="min-h-12 min-w-0 max-w-full rounded-[0.625rem] border-2 border-edge bg-white px-3 text-body text-spruce focus:border-lake"><option value="">No city selected</option></select>
+        <span class="text-small text-granite">Choosing a city shows its meetings below. It does not set your legislative districts.</span>
+      </div>
+    </div>
+    <p id="home-activity-context" class="mt-2">Across Wisconsin: a short preview from available records.</p>
+    <div id="home-kind-controls" class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Activity type" hidden>
+      {[["all", "All activity"], ...Object.entries(labels)].map(([kind,label]) => <button type="button" class="chip" data-home-kind={kind} aria-pressed={kind === "all" ? "true" : "false"}>{label}</button>)}
+    </div>
+    <p id="home-activity-status" class="mt-3 text-small text-granite" role="status">Showing {rows.length} recent records.</p>
+    <ol id="home-activity-rows" class="mt-3 border-b border-rule" role="list">
+      {rows.map(r => <li class="border-t border-rule py-4" data-home-entry={r.kind}>
+        <p class="text-small text-granite">{labels[r.kind]} · <time datetime={r.date}>{fmtDate(r.date)}</time></p>
+        <h3 class="t-question mt-1 text-[1.125rem]">{safeHref(r.href) ? <a class="underline" href={safeHref(r.href)!}>{r.title}</a> : r.title}</h3>
+        <p class="mt-2 text-small">{r.detail}</p>
+      </li>)}
+    </ol>
+    <p id="home-activity-coverage" class="mt-4 text-small text-granite">Coverage varies by source. A missing record does not mean nothing happened.</p>
+    <div id="home-activity-profiles" class="mt-3 flex flex-wrap gap-3"></div>
+    <nav class="mt-5 flex flex-wrap gap-3" aria-label="Full activity records">
+      <a href="/activity/" class="btn btn-secondary">Full government history</a>
+      <a href="/activity/money/" class="btn btn-secondary">Campaign receipts</a>
+      <a href="/following/" class="btn btn-secondary">Following</a>
+    </nav>
+  </section>
+  <aside class="min-w-0 border-t border-rule pt-5" aria-labelledby="upcoming-heading">
+    <h2 id="upcoming-heading" class="t-section">Coming Up</h2>
+    <p class="mt-2 text-small text-granite">Upcoming state legislative hearings as of {fmtDate(today)}. Check the official notice before attending.</p>
+    {hearings.length ? <ul class="mt-4" role="list">{hearings.map(h => <HearingRow h={h} />)}</ul> : <p class="mt-4">No upcoming legislative hearings are listed in the available records.</p>}
+    <p class="mt-4"><a href="/calendar/" class="underline">Calendar, meetings and election dates</a></p>
+    <h3 class="t-question mt-8">Know the Coverage</h3>
+    <p class="mt-2 text-small">Your area shows your state representatives and selected city records. Congressional activity is in Across Wisconsin; we have not matched your U.S. House district.</p>
+    <p class="mt-3 text-small"><a href="/local/" class="underline">Council dates and gaps</a> · <a href="/about/" class="underline">Sources and methodology</a></p>
+  </aside>
+</div>
+<script>
+  import "../scripts/homeActivity";
+</script>

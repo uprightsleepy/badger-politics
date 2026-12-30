@@ -12,13 +12,13 @@ const links = [
 ---
 
 <Base
-  title="Page not found"
+  title="Page Not Found"
   description="That page doesn't exist. Find bills, lawmakers and hearings from here."
   layout="wide"
 >
   <div class="flex max-w-[40rem] flex-col gap-3 py-4">
     <img src="/mark.svg" alt="" width="56" height="60" />
-    <h1 class="t-display">We can't find that page</h1>
+    <h1 class="t-display">We Can't Find That Page</h1>
     <p class="sm:text-lead">
       If you followed a link here, the bill or lawmaker may have moved when a new session started.
       Searching usually finds it.
@@ -36,7 +36,7 @@ const links = [
       <button type="submit" class="btn btn-primary">Search</button>
     </form>
     <nav class="mt-4" aria-labelledby="elsewhere-heading">
-      <h2 id="elsewhere-heading" class="t-question">Or start from</h2>
+      <h2 id="elsewhere-heading" class="t-question">Or Start From</h2>
       <ul class="mt-1 flex flex-wrap gap-x-6" role="list">
         {links.map(([href, label]) => (
           <li><a href={href} class="inline-flex min-h-11 items-center underline">{label}</a></li>

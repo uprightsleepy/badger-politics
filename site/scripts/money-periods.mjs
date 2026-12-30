@@ -11,7 +11,8 @@ const base = process.env.BASE_URL ?? "http://127.0.0.1:8937";
 const db = new Database(process.env.WI_DATABASE_PATH ?? fileURLToPath(new URL("../../data/wi.sqlite", import.meta.url)), { readonly: true });
 const browser = await launchBrowser();
 const page = await browser.newPage();
-await blockThirdPartyAssets(page);
+await page.setCacheEnabled(false);
+await blockThirdPartyAssets(page, base);
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const dollar = (v) => { const r = Math.round(v); return (r < 0 ? "-$" : "$") + Math.abs(r).toLocaleString("en-US"); };
@@ -20,7 +21,8 @@ const current = String(year + year % 2);
 const previous = String(Number(current) - 2);
 const scopes = ["all", "office"];
 const periodSelector = "[data-money-period-select]";
-const visible = (scope) => `[data-money-period]:not([hidden])[data-money-scope="${scope}"]`;
+const visible = (period, scope) =>
+  `[data-money-period="${period}"][data-money-scope="${scope}"]:not([hidden])`;
 const inTerm = "EXISTS (SELECT 1 FROM person_terms t WHERE t.person_id=c.person_id AND c.date>=t.start AND c.date<=COALESCE(t.end,'9999-12-31'))";
 const expected = (period, scope, person = null) => db.prepare(`SELECT COALESCE(SUM(amount),0) AS total FROM contributions c
   WHERE date BETWEEN ? AND ? ${scope === "office" ? "AND " + inTerm : ""} ${person ? "AND person_id=?" : ""}`)
@@ -31,7 +33,8 @@ const choose = async (period, scope = "all") => {
     const box = document.querySelector("[data-money-office]");
     if (box && box.checked !== checked) { box.checked = checked; box.dispatchEvent(new Event("change", {bubbles:true})); }
   }, scope === "office");
-  await page.waitForSelector(visible(scope), { timeout: 30000 }); // fragments load on demand
+  // The previous period can remain visible with this same scope during a fragment fetch.
+  await page.waitForSelector(visible(period, scope), { timeout: 30000 });
 };
 const assertLayout = async () => {
   assert.ok(await page.evaluate(() => Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)<=innerWidth+1), "Horizontal overflow");
@@ -44,7 +47,7 @@ try {
     for (const period of [current, previous, "all"]) {
       for (const scope of scopes) {
         await choose(period, scope);
-        const text = await page.$eval(visible(scope), (e)=>e.innerText);
+        const text = await page.$eval(visible(period, scope), (e)=>e.innerText);
         const total = expected(period,scope);
         if (total === 0) assert.ok(text.includes("No receipts collected"), `Overview ${period}/${scope} empty state`);
         else {
@@ -58,7 +61,7 @@ try {
   }
   const linkedPeriod = expected(previous, "office") ? previous : "all";
   await choose(linkedPeriod, "office");
-  const link = await page.$eval(`${visible("office")} a[href^="/legislators/"]`, (a)=>a.getAttribute("href"));
+  const link = await page.$eval(`${visible(linkedPeriod, "office")} a[href^="/legislators/"]`, (a)=>a.getAttribute("href"));
   assert.ok(link.includes(`period=${linkedPeriod}`) && link.includes("scope=office"));
   await gotoLayoutReady(page, base + link, {timeout:120000});
   assert.equal(await page.$eval(periodSelector,(e)=>e.value),linkedPeriod);
@@ -70,16 +73,17 @@ try {
   assert.ok(person,"Profile source identity");
   for (const period of [previous,current,"all"]) {
     await choose(period);
-    const text = await page.$eval(visible("all"),(e)=>e.innerText);
+    const text = await page.$eval(visible(period, "all"),(e)=>e.innerText);
     const total = expected(period,"all",person);
-    assert.ok(text.includes(dollar(total)) || (total === 0 && text.includes("No receipts collected")));
+    assert.ok(text.includes(dollar(total)) || (total === 0 && text.includes("No receipts collected")),
+      `Profile ${slug}, period ${period}/all must match SQLite`);
   }
   await page.goBack({waitUntil:"domcontentloaded"});
   assert.equal(await page.$eval(periodSelector,(e)=>e.value),current,"Back restores previous selection");
   await gotoLayoutReady(page,base+`/money/committees/?period=${linkedPeriod}&scope=office`,{timeout:120000});
   await page.waitForFunction(()=>document.querySelector("#committee-filter-status")?.textContent);
   assert.equal(await page.$eval(periodSelector,(e)=>e.value),linkedPeriod);
-  const donorLink = await page.$eval(`${visible("office")} a[href^="/money/committees/"]`,(a)=>a.getAttribute("href"));
+  const donorLink = await page.$eval(`${visible(linkedPeriod, "office")} a[href^="/money/committees/"]`,(a)=>a.getAttribute("href"));
   assert.ok(donorLink.includes(`period=${linkedPeriod}`));
   await gotoLayoutReady(page,base+donorLink,{timeout:120000});
   assert.equal(await page.$eval(periodSelector,(e)=>e.value),linkedPeriod);

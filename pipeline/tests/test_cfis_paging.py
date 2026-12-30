@@ -233,3 +233,11 @@ def test_a_cursor_is_echoed_as_a_date_and_a_full_page_without_one_ends(configure
     assert envelopes[1]["json"]["cursor"] == CURSOR
     assert envelopes[1]["meta"] == {"values": {"cursor.date": ["Date"]}}
     assert not http.pages, "a full page with no cursor is the last page"
+
+
+def test_repeated_cursor_stops_before_fetching_the_same_page_forever(configure):
+    http = configure([page(RAW, RAW, cursor=CURSOR), page(RAW, RAW, cursor=CURSOR),
+                      RuntimeError("unexpected third page")])
+    with pytest.raises(RuntimeError, match="CFIS drift.*cursor"):
+        list(api.transaction_pages(http, FIRST, LAST))
+    assert len(http.pages) == 1

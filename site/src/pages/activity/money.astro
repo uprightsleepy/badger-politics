@@ -1,0 +1,22 @@
+---
+import Base from "../../layouts/Base.astro";
+import { recentCampaignReceipts } from "../../lib/db";
+import { fmtDate } from "../../lib/format";
+import { wisconsinToday } from "../../lib/today";
+const rows = recentCampaignReceipts(wisconsinToday());
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+---
+<Base title="Recent Recorded Campaign Receipts" description="Recent contribution-date summaries for linked Wisconsin legislative campaign committees, with individual donors aggregated." layout="wide">
+  <h1 class="t-display">Recent Recorded Campaign Receipts</h1>
+  <p class="mt-3 max-w-[47.5rem]">The latest 100 recipient-and-day summaries for linked Wisconsin legislative campaign committees. These are contribution dates, not filing dates or announcements of new donations. Reports can arrive later and be amended. Individual donors are aggregated here.</p>
+  <p class="mt-3 max-w-[47.5rem]">A contribution is not an endorsement of a vote. PAC money belongs to the PAC, not a corporation. Missing coverage does not mean no money was raised.</p>
+  <p class="mt-4"><a href="/money/" class="underline">Campaign money, reporting periods and coverage</a> · <a href="/money/independent/" class="underline">Outside-spending filings</a> · <a href="/" class="underline">Home</a></p>
+  <ol class="mt-8 max-w-[60rem] border-b border-rule" role="list">
+    {rows.map((r) => <li class="border-t border-rule py-4">
+      <p class="text-small text-granite"><time datetime={r.date}>{fmtDate(r.date)}</time> · Committee {r.committee_entity_id}</p>
+      <h2 class="t-question mt-1">{r.name}'s Campaign</h2>
+      <p class="mt-2">{dollars.format(r.amount)} across {r.count.toLocaleString()} contribution records.</p>
+    </li>)}
+  </ol>
+  {!rows.length && <p class="mt-5">No dated contribution summaries are available.</p>}
+</Base>

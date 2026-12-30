@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 /** One session's bills that died in committee without a public hearing
  * or a committee session, grouped where they died, with the chair. */
 import Base from "../../layouts/Base.astro";
@@ -25,14 +26,14 @@ const sessionName = (session.name ?? session.id).replace(/ Regular Session$/, " 
 ---
 
 <Base
-  title={`Bills that never got a hearing, ${sessionName}`}
+  title={`Bills That Never Got a Hearing, ${titleCase(sessionName)}`}
   breadcrumbs={[{ name: "Bills that never got a hearing", url: "/hearing-none/" }]}
   description={`${total} Wisconsin bills and resolutions died without ever getting a public hearing in the ${session.name}.`}
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/hearing-none/" class="self-start text-small underline">Bills that never got a hearing</a>
-    <h1 class="t-display">Bills that never got a hearing, {sessionName}</h1>
+    <h1 class="t-display">Bills That Never Got a Hearing, {titleCase(sessionName)}</h1>
     {total === 0 ? (
       <p class="sm:text-lead">
         None are recorded yet. Bills are counted once the Legislature records them as failed, after its last

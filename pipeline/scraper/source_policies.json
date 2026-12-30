@@ -88,7 +88,7 @@
       "robots": {
         "status": 200,
         "url": "https://campaignfinance.wi.gov/robots.txt",
-        "sha256": "a26bafd2987c3db122e1956aeee98252b2ab32ce33915bf39eecd5f368d6e20a"
+        "sha256": "e534bc40908520b9993ae8c276933dc584c14fb220e56f349e0c03aca7adcd0b"
       }
     },
     "elections.wi.gov": {
@@ -159,7 +159,8 @@
     "clerk.house.gov": {
       "paths": {
         "GET": [
-          "/evs/\\d{4}/roll\\d+\\.xml"
+          "/evs/\\d{4}/roll\\d+\\.xml",
+          "/evslegacy/\\d{4}/(?:index|ROLL_\\d{3,4})\\.asp"
         ]
       },
       "delay_seconds": 1,
@@ -169,6 +170,7 @@
       }
     },
     "webapi.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Use only the explicitly approved, verified September 15 council inputs.",
       "paths": {
         "GET": [
           "/v1/(?:milwaukee|westalliswi)/.*",
@@ -182,6 +184,7 @@
       }
     },
     "milwaukee.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Retain verified historical council inputs.",
       "paths": {
         "GET": [
           "/(?:Departments|MeetingDetail)\\.aspx"
@@ -197,6 +200,7 @@
       }
     },
     "westalliswi.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Retain verified historical council inputs.",
       "paths": {
         "GET": [
           "/(?:Departments|MeetingDetail)\\.aspx"
@@ -212,6 +216,7 @@
       }
     },
     "madison.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Retain verified historical council inputs.",
       "paths": {
         "GET": ["/(?:Departments|MeetingDetail)\\.aspx"],
         "POST": ["/(?:Departments|MeetingDetail)\\.aspx"]
@@ -223,6 +228,7 @@
       }
     },
     "cityofappleton.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Retain verified historical council inputs.",
       "paths": {
         "GET": ["/(?:Departments|MeetingDetail)\\.aspx"],
         "POST": ["/(?:Departments|MeetingDetail)\\.aspx"]
@@ -231,6 +237,7 @@
       "robots": {"status": 404, "url": "https://cityofappleton.legistar.com/robots.txt"}
     },
     "waukesha.legistar.com": {
+      "paused": "Operator hold 2026-12-23: do not contact Legistar, including policy probes. Retain verified historical council inputs.",
       "paths": {
         "GET": ["/(?:Departments|MeetingDetail)\\.aspx"],
         "POST": ["/(?:Departments|MeetingDetail)\\.aspx"]

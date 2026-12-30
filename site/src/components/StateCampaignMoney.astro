@@ -2,21 +2,36 @@
 /** One state campaign committee's reported spending and receipts for a
  * cycle, shown only once every month of the cycle is collected. */
 import type { stateCampaignMoney } from "../lib/db";
+import { campaignElectionResult } from "../lib/campaignElection";
 import { fmtCents, fmtDate } from "../lib/format";
 
 interface Props {
   campaign: ReturnType<typeof stateCampaignMoney>;
   title?: string;
+  /** One dollar scale across the governor comparison; omit on profiles. */
+  comparisonMax?: number;
 }
-const { campaign: c, title = `${c.office} campaign, ${c.cycle}` } = Astro.props;
+const { campaign: c, title = `${c.office} Campaign, ${c.cycle}`, comparisonMax = 0 } = Astro.props;
+const result = campaignElectionResult(c);
+const figures = c.totals ? [
+  {label:"Reported receipts", amount:c.totals.receipts ?? 0, tone:"bg-lake"},
+  {label:"Reported spending", amount:c.totals.spending ?? 0, tone:"bg-granite"},
+] : [];
+const showBars = comparisonMax > 0 && figures.every((f) => f.amount >= 0 && f.amount <= comparisonMax);
 // "2026-10" -> "October 2026"
 const through = new Date(`${c.end}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const months = `${c.months.length} ${c.months.length === 1 ? "month" : "months"}`;
 ---
-<article class="flex min-w-0 flex-col gap-4 border-t border-rule pt-4">
+<article data-campaign={c.entity_id} class="flex min-w-0 flex-col gap-3 rounded-sheet border border-rule bg-white p-4 sm:p-6">
   <div>
     <h3 class="t-section text-[1.375rem]">{title}</h3>
-    <p class="mt-1 text-small text-granite">{c.committee}, {c.cycle - 1}–{c.cycle}</p>
+    <p class="mt-1 text-small text-granite">{c.committee}</p>
+  </div>
+  <div data-campaign-election class="flex flex-wrap items-center gap-x-3 gap-y-2 text-small">
+    <span class:list={["rounded-full px-3 py-1 font-bold", result?.elected ? "bg-spruce text-white" : "bg-fog text-spruce"]}>
+      {result ? (result.elected ? `Elected Governor · ${c.cycle}` : `Not Elected · ${c.cycle}`) : `Election Result Not Verified · ${c.cycle}`}
+    </span>
+    {result && <a href={`${result.source_url}#page=${result.source_page}`} class="underline">Certified {fmtDate(result.certified_date)}</a>}
   </div>
   {!c.totals ? (
     <p>
@@ -26,26 +41,28 @@ const months = `${c.months.length} ${c.months.length === 1 ? "month" : "months"}
     </p>
   ) : (
     <>
-      <dl data-campaign-totals class="flex flex-wrap gap-x-8 gap-y-3">
-        <div>
-          <dt class="text-small text-granite">Reported spending</dt>
-          <dd class="whitespace-nowrap font-display text-[1.5rem] font-bold tabular-nums">{fmtCents(c.totals.spending ?? 0)}</dd>
-        </div>
-        <div>
-          <dt class="text-small text-granite">Reported receipts</dt>
-          <dd class="whitespace-nowrap font-display text-[1.5rem] font-bold tabular-nums">{fmtCents(c.totals.receipts ?? 0)}</dd>
-        </div>
+      <p data-campaign-cycle class="border-t border-rule pt-4 font-display font-bold">{c.cycle - 1}–{c.cycle} Totals</p>
+      <dl data-campaign-totals class="flex flex-wrap gap-x-6 gap-y-4">
+        {figures.map((f) => <div class="min-w-0 flex-1 basis-48">
+          <dt class="text-small text-granite">{f.label}</dt>
+          <dd class="mt-1 whitespace-nowrap font-display text-[1.25rem] font-bold tabular-nums sm:text-[1.5rem]">{fmtCents(f.amount)}</dd>
+          {showBars && <div class="mt-2 h-2 overflow-hidden rounded-full bg-fog" aria-hidden="true"><span class:list={["block h-full", f.tone]} style={`width:${f.amount / comparisonMax * 100}%`}></span></div>}
+        </div>)}
       </dl>
-      <p class="text-small text-granite">
+      <p class="text-small text-granite">{c.totals.last ? `Latest collected transaction: ${fmtDate(c.totals.last)}.` : "No transactions in the collected records."}</p>
+      <details class="border-t border-rule">
+        <summary class="min-h-11 cursor-pointer content-center font-display font-bold text-lake">Coverage and Filing Details</summary>
+        <p class="mt-2 text-small text-granite">
         {c.totals.count.toLocaleString()} transactions collected for {c.cycle - 1}–{c.cycle}.
         {c.totals.first && ` Earliest: ${fmtDate(c.totals.first)}.`}
         {c.totals.last && ` Latest: ${fmtDate(c.totals.last)}.`}
         Includes committee activity before the campaign was announced, and any transfers or other income.
         Some filings or amendments may be missing, and these totals don't show cash on hand.
-      </p>
+        </p>
+      </details>
       {c.donors.length > 0 && (
-        <details class="group border-t border-rule pt-2">
-          <summary class="inline-flex min-h-11 cursor-pointer items-center font-display font-bold text-lake underline">Largest reported sources of receipts</summary>
+        <details class="group border-t border-rule">
+          <summary class="min-h-11 cursor-pointer content-center font-display font-bold text-lake">Largest Sources of Receipts</summary>
           <dl class="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-small">
             {c.donors.map((d) => <><dt class="[overflow-wrap:anywhere]">{d.name}</dt><dd class="font-display font-bold tabular-nums">{fmtCents(d.total)}</dd></>)}
           </dl>
@@ -53,5 +70,5 @@ const months = `${c.months.length} ${c.months.length === 1 ? "month" : "months"}
       )}
     </>
   )}
-  <p class="text-small"><a class="underline" href={c.source_url}>The committee's filings at the Ethics Commission</a></p>
+  <p class="text-small"><a class="underline" href={c.source_url}>View This Committee on Sunshine</a></p>
 </article>

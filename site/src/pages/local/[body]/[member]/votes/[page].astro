@@ -30,7 +30,7 @@ const yearPages = yearPageStarts(localMemberVoteYears(body.tenant, member.person
 ---
 
 <Base
-  title={`${member.name}: recorded votes, page ${page} of ${pages}`}
+  title={`${member.name}: Recorded Votes, Page ${page} of ${pages}`}
   description={`Votes ${first.toLocaleString()} to ${last.toLocaleString()} of ${total.toLocaleString()} recorded for ${member.name} on the ${body.name}, from the city's own records.`}
   noindex
   searchable={false}
@@ -43,7 +43,7 @@ const yearPages = yearPageStarts(localMemberVoteYears(body.tenant, member.person
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href={`${base}/`} class="self-start text-small underline">{member.name}</a>
-    <h1 class="t-display">Recorded votes</h1>
+    <h1 class="t-display">Recorded Votes</h1>
     <p class="sm:text-lead">
       {total === 1 ? "1 recorded vote." : `${total.toLocaleString()} recorded votes, newest first. This page has ${first.toLocaleString()} to ${last.toLocaleString()}.`}
     </p>

@@ -52,6 +52,15 @@ const findBrowser = () => {
 
 export const launchBrowser = async () => {
   const executablePath = findBrowser();
+  // Chrome on Windows ignores HTTPS_PROXY. Use the runner's local proxy
+  // for external requests. Never put proxy credentials on the command line.
+  const args = process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : [];
+  const proxy = URL.parse(process.env.HTTPS_PROXY ?? "");
+  if (proxy && ["http:", "https:"].includes(proxy.protocol)
+      && ["127.0.0.1", "localhost", "[::1]"].includes(proxy.hostname)
+      && !proxy.username && !proxy.password) {
+    args.push(`--proxy-server=${proxy.origin}`);
+  }
   // A fresh profile avoids handoffs to an open browser and stale profile locks.
   const userDataDir = await mkdtemp(join(tmpdir(), "bp-harness-"));
   let browser;
@@ -63,8 +72,7 @@ export const launchBrowser = async () => {
       // Avoid waiting for Chrome to print a WebSocket endpoint on a busy runner.
       pipe: true,
       timeout: 60000,
-      // the sandbox needs kernel namespaces the GitHub runner does not grant
-      args: process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : [],
+      args,
     });
   } catch (error) {
     await rm(userDataDir, { recursive: true, force: true, maxRetries: 3 }).catch(() => {});
@@ -100,6 +108,7 @@ const moneyLegislatorHref = async () => {
  * below with dynamic links from built indexes. */
 const SAMPLE_PATHS = [
   "/", "/404.html", "/about/", "/data/", "/following/", "/glossary/", "/testify/",
+  "/activity/", "/activity/state/", "/activity/congress/", "/activity/councils/", "/activity/money/",
   "/bills/", "/bills/2025/", "/bills/2025/ab656/", "/bills/2025/ab1/", "/bills/2025/sb23/",
   "/votes/2025-av0001-ar1/", "/laws/", "/laws/2025/", "/vetoes/", "/partial-veto/",
   "/governors-desk/", "/governors-desk/executive-orders/", "/hearing-none/", "/hearing-none/2025/", "/subjects/",
@@ -136,10 +145,13 @@ export const samplePages = async () => {
 
 /** Block external images, fonts, and media in layout checks to avoid source
  * latency. Keep them enabled in live CSP checks, where blocking is under test. */
-export const blockThirdPartyAssets = async (page) => {
+export const blockThirdPartyAssets = async (page, base) => {
+  const origin = base && new URL(base).origin;
   await page.setRequestInterception(true);
   page.on("request", (req) => {
-    const external = !req.url().startsWith("http://127.0.0.1");
+    const external = origin
+      ? new URL(req.url()).origin !== origin
+      : !req.url().startsWith("http://127.0.0.1");
     if (external && ["image", "font", "media"].includes(req.resourceType())) req.abort();
     else req.continue();
   });

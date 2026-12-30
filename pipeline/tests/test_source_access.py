@@ -217,6 +217,23 @@ def test_robots_access_and_rate_limits_stop_the_source_without_retry(network, st
     assert access.checked == {}
 
 
+@pytest.mark.parametrize("headers,detail", [
+    ({}, "no retry timing supplied"),
+    ({"Retry-After": "120"}, "Retry-After 120s"),
+    ({"X-RateLimit-Reset": "1797915257"}, "X-RateLimit-Reset 1797915257"),
+    ({"Retry-After": "untrusted-value"}, "review retry headers"),
+])
+def test_robots_denial_reports_only_safe_retry_timing(network, headers, detail):
+    _, calls, state, _ = network
+    state["robots_responses"] = [(403, headers, "private response")]
+    with pytest.raises(SourceAccessError, match="HTTP 403") as error:
+        http.session().get(URL)
+    assert detail in str(error.value)
+    assert "untrusted-value" not in str(error.value)
+    assert "private response" not in str(error.value)
+    assert len(calls) == 1
+
+
 @pytest.mark.parametrize("error", [
     requests.exceptions.SSLError(), requests.exceptions.InvalidURL(),
 ])
@@ -367,11 +384,19 @@ def test_reviewed_manifest_rejects_restricted_or_unreviewed_urls(url):
     "https://elections.wi.gov/sites/default/files/legacy/Ward%2520by%2520Ward%2520Report-Assembly.xlsx",
 ])
 def test_reviewed_manifest_accepts_only_intended_routes(url):
-    SourceAccess().source(url)
+    access = SourceAccess()
+    # Exercise the recorded route scope separately from the current operator hold.
+    for host, policy in access.policies.items():
+        if host.endswith(".legistar.com"):
+            policy.pop("paused", None)
+    access.source(url)
 
 
 def test_madison_only_allows_public_grid_postbacks():
     access = SourceAccess()
+    for host, policy in access.policies.items():
+        if host.endswith(".legistar.com"):
+            policy.pop("paused", None)
     access.source("https://madison.legistar.com/Departments.aspx", "POST")
     access.source("https://madison.legistar.com/MeetingDetail.aspx?ID=1", "POST")
     with pytest.raises(SourceAccessError):
@@ -419,8 +444,9 @@ def test_missing_robots_must_match_the_reviewed_response(network):
 def test_policy_comments_are_not_silently_accepted(network):
     _, calls, state, _ = network
     state["robots"] += "# Automated collection now requires written permission.\n"
-    with pytest.raises(SourceAccessError):
+    with pytest.raises(SourceAccessError) as error:
         http.session().get(URL)
+    assert robots_fingerprint(state["robots"]) in str(error.value)
     assert len(calls) == 1
 
 

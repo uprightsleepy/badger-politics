@@ -72,38 +72,39 @@ const dataThrough = meta().data_through;
 // two different freshness facts: the newest action the Legislature has
 // recorded, and when we last pulled the records to look
 const pulledOn = meta().imported_at?.slice(0, 10);
+const retainedFinance = meta().finance_retained_as_of;
 const NAV_GROUPS: { label: string; items: [string, string][] }[] = [
   {
     label: "Bills",
     items: [
-      ["/bills/", "All bills"],
-      ["/laws/", "New laws"],
-      ["/subjects/", "Bills by subject"],
-      ["/governors-desk/", "Governor's decisions"],
+      ["/bills/", "All Bills"],
+      ["/laws/", "New Laws"],
+      ["/subjects/", "Find Bills"],
+      ["/governors-desk/", "Governor's Decisions"],
       ["/vetoes/", "Vetoes"],
-      ["/hearing-none/", "Bills that never got a hearing"],
+      ["/hearing-none/", "Bills That Never Got a Hearing"],
     ],
   },
   {
     label: "Lawmakers",
     items: [
-      ["/legislators/", "State lawmakers"],
+      ["/legislators/", "State Lawmakers"],
       ["/districts/", "Districts"],
       ["/committees/", "Committees"],
       ["/federal/", "Members of Congress"],
-      ["/local/", "City councils"],
+      ["/local/", "City Councils"],
     ],
   },
   {
     label: "Money",
     items: [
-      ["/money/", "Campaign money"],
-      ["/money/independent/", "Outside spending"],
+      ["/money/", "Campaign Money"],
+      ["/money/independent/", "Outside Spending"],
     ],
   },
 ];
 const NAV_DIRECT: [string, string][] = [
-  ["/this-week/", "This week"],
+  ["/this-week/", "This Week"],
   ["/calendar/", "Calendar"],
   ["/elections/2026/", "Elections"],
   ["/following/", "Following"],
@@ -280,6 +281,13 @@ const mainClass =
         Object.entries(filters).map(([k, v]) => (
           <meta content={v} data-pagefind-filter={`${k}[content]`} />
         ))}
+      {retainedFinance && (
+        <p class="mb-6 rounded border border-rule bg-prairie-tint p-4 text-small text-spruce"
+          data-finance-retained={retainedFinance} data-pagefind-ignore>
+          Wisconsin campaign-finance data is <strong>retained from <time datetime={retainedFinance}>{fmtDate(retainedFinance)}</time></strong>
+          {" "}while newer source changes are reviewed.
+        </p>
+      )}
       <slot />
     </main>
 
@@ -298,7 +306,7 @@ const mainClass =
         </p>
         <div class="grid gap-6 border-t border-rule pt-5 sm:grid-cols-3">
           <div>
-            <h2 class="t-label text-spruce">Take part</h2>
+            <h2 class="t-label text-spruce">Take Part</h2>
             <ul class="mt-1">
               <li><a href="/testify/" class="inline-block py-1.5 underline">Have your say at a hearing</a></li>
               <li><a href="/my-reps/" class="inline-block py-1.5 underline">Find your lawmakers</a></li>
@@ -308,7 +316,7 @@ const mainClass =
             </ul>
           </div>
           <div>
-            <h2 class="t-label text-spruce">How it works</h2>
+            <h2 class="t-label text-spruce">How It Works</h2>
             <ul class="mt-1">
               <li><a href="/glossary/" class="inline-block py-1.5 underline">Words the Legislature uses</a></li>
               <li><a href="/partial-veto/" class="inline-block py-1.5 underline">How the partial veto works</a></li>

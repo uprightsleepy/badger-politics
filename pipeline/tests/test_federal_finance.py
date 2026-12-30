@@ -8,6 +8,7 @@ import pytest
 
 from importer.federal_finance import candidate_ids, cents, import_summaries, parse_summary
 from importer.import_cf_committees import run as import_committees
+from scraper import cfis_api
 from scraper import fetch_cf_committees as collector
 
 
@@ -112,12 +113,21 @@ def test_state_campaign_reuses_scan_without_changing_existing_money(
     unrelated["id"] = 3
     unrelated["createdByEntityId"] = unrelated["createdByEntity"]["id"] = 999999
     unrelated["createdByEntity"]["committee"]["assignedCommitteeId"] = "OTHER"
-    monkeypatch.setattr(collector, "transaction_count", lambda *_: 3)
+    count_requests = []
+
+    def count_response(http, procedure, payload):
+        assert procedure == "publicFrontendApi.getTransactionsTotalCount"
+        count_requests.append(payload)
+        return 3
+
+    monkeypatch.setattr(cfis_api, "call", count_response)
     monkeypatch.setattr(collector, "transaction_pages",
                         lambda *_, **kw: iter([[source, pac, unrelated]]))
     monkeypatch.setattr(collector, "session", lambda: object())
     monkeypatch.setattr(collector, "DATA_DIR", tmp_path)
     collector.main(["--since", "2026-01", "--until", "2026-01"])
+    assert len(count_requests) == 2
+    assert count_requests[0] == count_requests[1]
     db_path = tmp_path / "db.sqlite"
     db = make_db(db_path)
     db.close()

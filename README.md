@@ -128,7 +128,11 @@ These are hard rules. A change that violates one is wrong even if it works.
 5. **Money framing ships with the data.** Corporations cannot contribute
    to Wisconsin candidates; PAC money is the PAC's, not a corporate
    payment; occupations are donor-reported; a contribution is not an
-   endorsement of a vote. Donations are never displayed next to votes.
+   endorsement of a vote. General activity timelines may include clearly
+   labeled, aggregate campaign-receipt entries alongside government activity,
+   scoped to verified recipient campaigns rather than donors' residences.
+   Their ordering never implies that a donation funded a bill or influenced a
+   vote. Dedicated vote pages do not pair donations with votes.
    Site pages name the largest individual donors, as the public filings
    do; the API, feeds and downloads carry individual donors only in
    aggregate. Totals follow the selected

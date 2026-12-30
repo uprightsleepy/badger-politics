@@ -32,8 +32,9 @@ export const forgetCityDistrict = (): void => {
   store.remove(KEY);
 };
 
-export const resolveCity = async (lng: number, lat: number): Promise<void> => {
+export const resolveCity = async (lng: number, lat: number): Promise<CityDistrict | null> => {
   const hit = await cityDistrictAt(lng, lat).catch(() => null);
   if (hit) saveCityDistrict({ t: hit.tenant, d: hit.district });
   else forgetCityDistrict();
+  return hit ? { t: hit.tenant, d: hit.district } : null;
 };

@@ -1,40 +1,65 @@
 ---
-/** Where money came from, as one bar and a labeled list. The bar uses
+/** Where money came from, as a chart and a labeled list. The chart uses
  * Spruce, Lake, Lake tint, Edge and Fog, told apart by lightness, with gaps;
  * the list names every part, so the bar is never the only way to read
  * it. Refunds can make a part negative; then there is no bar, only the
  * list, because shares of a total stop meaning anything. */
-import { fmtMoney } from "../lib/format";
+import { fmtMoney, fmtMoneyShort } from "../lib/format";
+import { moneyBarWidths, moneyDonutSegments } from "../lib/moneyComparison";
 interface Props {
   /** `tone` pins a part to one color (an index into TONES) so a source
    * keeps its color across pages; by default parts take tones in order. */
   parts: { label: string; amount: number; tone?: number }[];
   /** The whole the shares are of. */
   total: number;
+  /** Donut and labeled sources on the money overview only. */
+  comparison?: boolean;
 }
-const { parts, total } = Astro.props;
+const { parts, total, comparison = false } = Astro.props;
 const TONES = ["#18241F", "#0D5C63", "#B9D3D2", "#848E88", "#E6EBE7"];
 const shown = parts
   .map((p, i) => ({ ...p, color: TONES[(p.tone ?? i) % TONES.length] }))
   .filter((p) => p.amount !== 0);
 // Lake tint and Fog are too close to the page to stand alone as dots
 const outline = (color: string) => (color === "#B9D3D2" || color === "#E6EBE7" ? ";box-shadow:inset 0 0 0 1px #848E88" : "");
-const showShares = total > 0 && shown.every((p) => p.amount >= 0);
+const segments = comparison ? moneyDonutSegments(shown.map(p => p.amount), total) : null;
+const showShares = comparison ? segments !== null : moneyBarWidths(shown.map(p => p.amount), total) !== null;
 const share = (n: number) => (total ? (n / total) * 100 : 0);
 const pct = (n: number) => (share(n) > 0 && share(n) < 1 ? "under 1%" : `${Math.round(share(n))}%`);
 ---
 {shown.length > 0 && (
-  <div class="flex flex-col gap-3">
-    {showShares && (
+  <div class:list={[comparison && segments ? "grid min-w-0 grid-cols-1 items-center gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10" : "flex flex-col gap-3"]}>
+    {comparison && segments && <div data-money-donut class="relative mx-auto aspect-square w-64 max-w-full" aria-hidden="true">
+      <svg viewBox="0 0 100 100" class="h-full w-full" focusable="false">
+        {segments.map((segment,i) => <circle data-money-slice cx="50" cy="50" r="40" fill="none"
+          stroke={shown[i].color} stroke-width="16" pathLength="100"
+          stroke-dasharray={`${segment.share} ${100-segment.share}`} stroke-dashoffset={-segment.offset}
+          transform="rotate(-90 50 50)" />)}
+      </svg>
+      <div class="absolute inset-[18%] flex flex-col items-center justify-center text-center">
+        <span class="font-display text-[1.25rem] font-extrabold leading-tight text-spruce">{fmtMoneyShort(total)}</span>
+        <span class="mt-1 text-[0.75rem] text-granite">Total Receipts</span>
+      </div>
+    </div>}
+    {showShares && !comparison && (
       <div class="mix flex h-3.5 w-full gap-[2px] overflow-hidden rounded-full" aria-hidden="true">
         {shown.map((p) => (
           <span class="block h-full" style={`width:${share(p.amount).toFixed(2)}%;background:${p.color}`}></span>
         ))}
       </div>
     )}
-    <ul class="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3" role="list">
+    <ul data-money-sources={comparison || undefined} class:list={["grid", comparison ? "gap-4" : "gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3"]} role="list">
       {shown.map((p) => (
-        <li class="flex items-start gap-2">
+        comparison ? <li>
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span class="flex items-center gap-2 font-bold">
+              {showShares && <span class="h-3 w-3 shrink-0 rounded-full" style={`background:${p.color}${outline(p.color)}`} aria-hidden="true"></span>}
+              {p.label}
+            </span>
+            <span class="font-display font-bold tabular-nums">{showShares ? pct(p.amount) : fmtMoney(p.amount)}</span>
+          </div>
+          {showShares && <span class="mt-1 block text-small text-granite">{fmtMoney(p.amount)}</span>}
+        </li> : <li class="flex items-start gap-2">
           {showShares && <span class="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={`background:${p.color}${outline(p.color)}`} aria-hidden="true"></span>}
           <span>
             <span class="font-bold">{p.label}</span>

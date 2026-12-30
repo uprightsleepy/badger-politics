@@ -3,6 +3,8 @@
  * grouped by first letter as the index is. Filtering hides rows in place,
  * so every heading stays in the page and the search index. */
 import Base from "../../layouts/Base.astro";
+import SiteSearch from "../../components/SiteSearch.astro";
+import { TOPICS } from "../../lib/topics";
 import FilterBar from "../../components/FilterBar.astro";
 import { subjectIndex } from "../../lib/db";
 
@@ -12,20 +14,41 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 ---
 
 <Base
-  title="Bills by subject"
-  description="Browse Wisconsin legislation by the Legislature's own subject index: every heading, every session since 2009."
+  title="Find Wisconsin Bills by Topic or Keyword"
+  description="Find Wisconsin bills using everyday words, bill numbers or familiar topics. Explore the official subject index across legislative sessions."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">Bills by subject</h1>
+    <h1 class="t-display">Find Wisconsin Bills</h1>
     <p class="sm:text-lead">
-      The Legislature's own subject index, covering every session since 2009, with each heading as the
-      index prints it: {plural(subjects.length, "heading", "headings")}, grouped by first letter.
+      Start with an issue you care about or a bill number. Search bill titles, summaries and records across sessions; you don’t need to know the Legislature’s terminology.
     </p>
   </header>
 
+  <SiteSearch billsOnly>
+  <section id="related-subjects" class="mt-2 rounded-xl border border-rule p-4" aria-labelledby="related-heading" hidden>
+    <h2 id="related-heading" class="t-question">Related Official Subjects</h2>
+    <p class="mt-1 text-small text-granite">These headings may use different words for your issue. Open one to see the bills filed under it.</p>
+    <ul id="related-subject-links" class="mt-2 flex flex-wrap gap-x-6 gap-y-1" role="list"></ul>
+    <p id="related-subject-status" role="status" class="mt-2 text-small text-granite"></p>
+  </section>
+  </SiteSearch>
+  <section class="mt-8" aria-labelledby="browse-heading">
+    <h2 id="browse-heading" class="t-section">Browse Familiar Topics</h2>
+    <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" role="list">
+      {TOPICS.map(t => <li>
+        <a href={`/topics/${t.slug}/`} class="block h-full rounded-xl border border-rule p-4 no-underline hover:underline" style={`background:${t.tint}`}>
+          <span class="t-question block text-lake">{t.label}</span>
+          <span class="mt-1 block text-small text-granite">{t.examples}</span>
+        </a>
+      </li>)}
+    </ul>
+  </section>
+  <section id="subject-index" class="mt-10" aria-labelledby="index-heading">
+    <h2 id="index-heading" class="t-section">Official Subject Index</h2>
+    <p class="mt-2 max-w-[47.5rem]">All {subjects.length.toLocaleString()} headings, preserved as the Legislature prints them, across sessions since 2009. Search suggestions don’t change how bills are classified.</p>
   <div class="mt-4 max-w-[47.5rem]">
-    <FilterBar wide id="subject-filter" statusId="subject-filter-status" label="Find a subject" placeholder="Housing, elections, taxation" />
+    <FilterBar wide id="subject-filter" statusId="subject-filter-status" label="Filter official subjects" placeholder="Try rent, daycare or an official heading" />
   </div>
 
   <div class="mt-3 border-b border-rule">
@@ -50,33 +73,66 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
   </div>
   <p id="subject-no-match" class="mt-4 hidden text-granite"></p>
 
+  </section>
   <script>
-    import { initRowFilter } from "../../scripts/rowFilter";
+    import { matchesSubject } from "../../lib/subjectSearch";
     const input = document.getElementById("subject-filter") as HTMLInputElement;
+    const query = document.getElementById("q") as HTMLInputElement;
     const groups = [...document.querySelectorAll<HTMLDetailsElement>("[data-subject-group]")];
-    // while filtering, open the letters with matches and hide the rest;
-    // clearing the filter returns every letter to closed
-    const regroup = () => {
-      const filtering = input.value.trim() !== "";
+    const rows = [...document.querySelectorAll<HTMLElement>("[data-subject-row]")];
+    const title = (row: HTMLElement) => row.querySelector("a")!.textContent!.trim();
+    const filterIndex = () => {
+      const q = input.value.trim();
+      const url = new URL(location.href);
+      if (q) url.searchParams.set("subject", q);
+      else url.searchParams.delete("subject");
+      history.replaceState(null, "", url);
+      document.querySelector('[data-filter-clear="subject-filter"]')!.classList.toggle("hidden", !q);
+      for (const row of rows) row.classList.toggle("sorted-hidden", !!q && !matchesSubject(q, title(row)));
+      let count = 0;
       for (const group of groups) {
-        const rows = group.querySelectorAll("[data-subject-row]");
         const shown = group.querySelectorAll("[data-subject-row]:not(.sorted-hidden)").length;
-        const count = group.querySelector<HTMLElement>("[data-group-count]")!;
-        group.hidden = filtering && shown === 0;
-        group.open = filtering && shown > 0;
-        count.textContent = filtering ? `${shown.toLocaleString()} of ${rows.length.toLocaleString()} shown` : count.dataset.all!;
+        const label = group.querySelector<HTMLElement>("[data-group-count]")!;
+        count += shown;
+        group.hidden = !!q && shown === 0;
+        group.open = !!q && shown > 0;
+        label.textContent = q ? `${shown} shown` : label.dataset.all!;
       }
+      document.getElementById("subject-filter-status")!.textContent = q ? `${count} matching subjects.` : `Showing all ${rows.length.toLocaleString()} subjects.`;
+      const empty = document.getElementById("subject-no-match")!;
+      empty.classList.toggle("hidden", count > 0);
+      empty.textContent = "No matching subjects. Try a broader word or search bill records above.";
     };
-    initRowFilter({
-      input: "subject-filter",
-      rows: "[data-subject-row]",
-      status: "subject-filter-status",
-      noMatch: "subject-no-match",
-      noun: "subjects",
+    input.addEventListener("input", filterIndex);
+    document.querySelector('[data-filter-clear="subject-filter"]')?.addEventListener("click", () => {
+      input.value = ""; filterIndex(); input.focus();
     });
-    input.addEventListener("input", regroup);
-    window.addEventListener("pageshow", regroup);
-    regroup();
+    const related = () => {
+      const matches = rows.filter(row => matchesSubject(query.value, title(row)));
+      const list = document.getElementById("related-subject-links")!;
+      list.replaceChildren();
+      for (const row of matches.slice(0, 12)) {
+        const li = document.createElement("li");
+        li.append(row.querySelector("a")!.cloneNode(true));
+        list.append(li);
+      }
+      document.getElementById("related-subjects")!.hidden = matches.length === 0;
+      document.getElementById("related-subject-status")!.textContent = matches.length > 12
+        ? `Showing 12 of ${matches.length} related subjects. Use the official index below to explore more.`
+        : matches.length ? `${matches.length} related official ${matches.length === 1 ? "subject" : "subjects"}.` : "";
+    };
+    query.addEventListener("search-query", related);
+    query.addEventListener("input", related);
+    const restoreIndex = () => {
+      input.value = new URLSearchParams(location.search).get("subject") ?? "";
+      filterIndex();
+    };
+    window.addEventListener("popstate", restoreIndex);
+    window.addEventListener("pageshow", () => { restoreIndex(); related(); });
+    restoreIndex();
+    // The shared search restores URL state; this also covers either script load order.
+    query.value = new URLSearchParams(location.search).get("q") ?? "";
+    related();
   </script>
 </Base>
 

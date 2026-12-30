@@ -1,6 +1,6 @@
 """Fetch the docs.legis subject index per biennium into archives.
 
-Usage: python -m scraper.fetch_subjects [--since 2009] [--historical 2]
+Usage: python -m scraper.fetch_subjects [--since 2009] [--historical 2] [--as-of YYYY-MM-DD]
 
 Walks /{year}/related/subject_index/index following the "?down=1"
 continuation links (the /scroll/ variant is robots-disallowed; these
@@ -19,16 +19,18 @@ one fails the fetch.
 
 from __future__ import annotations
 
+import argparse
 import html as html_lib
 import json
 import re
 import sys
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
 
 from scraper.http import session
+from scraper.scrape import legislative_year
 
 BASE = "https://docs.legis.wisconsin.gov"
 DATA_DIR = Path(__file__).resolve().parents[1] / "_data" / "subjects"
@@ -105,10 +107,13 @@ def current_format(path: Path) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    since = int(argv[argv.index("--since") + 1]) if "--since" in argv else 2009
-    historical = int(argv[argv.index("--historical") + 1]) if "--historical" in argv else 2
-    today = date.today()
-    current_biennium = today.year if today.year % 2 else today.year - 1
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--since", type=int, default=2009)
+    parser.add_argument("--historical", type=int, default=2)
+    parser.add_argument("--as-of", default=datetime.now(UTC).date().isoformat())
+    args = parser.parse_args(argv)
+    since, historical = args.since, args.historical
+    current_biennium = legislative_year(args.as_of)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     http = session()
     for year in range(since, current_biennium + 1, 2):

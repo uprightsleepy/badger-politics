@@ -122,12 +122,11 @@ missing logos. No logo API secret is required.
 
 ## Where the data comes from
 
-The site release workflow does not scrape. It downloads the newest `*.sqlite.gz` from
-`gs://badgerpolitics-prod-snapshots/snapshots/`, which the nightly job
-writes. Snapshots are gzipped because the database is 397 MB raw and about
-90 MB compressed; at one download per deploy, uncompressed egress alone
-would consume most of the ~$2/month ceiling. Each deploy downloads the
-exact resolved GCS object generation. Raw snapshots must not enter Actions
+The site release workflow does not scrape. A parser-triggered release reads that
+execution's immutable `snapshots/parser-RUN-ATTEMPT.json` receipt, verifies its
+revision, and downloads the exact snapshot generation and checksum. A code-only
+dev release uses the accepted `parser-state/latest.json` snapshot. CI and checkout
+use the triggering code revision. Raw snapshots must not enter Actions
 caches because pull requests can access base-branch caches. New snapshots
 use unique UTC timestamp/UUID names; older dated snapshots remain readable.
 
@@ -144,8 +143,21 @@ Hosting keeps previous versions. The CLI is the locked `firebase-tools` in
 site/node_modules/.bin/firebase hosting:rollback --project badgerpolitics-prod
 ```
 
-That reverts the serving version immediately. Follow it with a revert
-commit, or the next deploy will republish the bad build.
+Prefer the guarded recovery command after inspecting the private deployment receipt:
+
+```bash
+cd pipeline
+uv run --locked python -m nightly.release rollback --state /private/deployment.json
+```
+
+It refuses a newer live version, restores the recorded previous immutable version
+with the pinned CLI and compares hosted file hashes. Hold exclusive deployment
+control throughout recovery: Firebase release creation has no compare-and-swap
+contract, so the precheck cannot fence a simultaneous manual deployment. Rollback
+remains an explicit incident action, not an automatic response to one failed probe.
+The workflow retains before/after receipts privately under
+`release-candidates/RUN-ATTEMPT/`; failed or uncertain CLI completion requires review.
+Keep all Hosting rollback versions.
 
 ## Running a deploy by hand
 
@@ -155,5 +167,15 @@ uploads the snapshot before releasing, and refuses `badgerpolitics-prod`
 outright. Promote production through the workflow:
 
 ```bash
-gh workflow run deploy.yml -f target=badgerpolitics-prod
+gh workflow run deploy.yml -f target=badgerpolitics-prod -f candidate=DEV_RUN-ATTEMPT
 ```
+
+Dev builds and passes all local/live gates before its candidate receipt is sealed.
+Production requires that exact candidate and code revision, clones the immutable
+dev Hosting version, then repeats smoke/CSP/metadata checks and compares every
+application file hash. It does not rebuild. The two Firebase-generated initialization
+files are project-specific and excluded from the application comparison. Filtered
+bulk downloads are retained with checksums in the same private candidate and handed
+to the existing publication job only after production verification. Candidates expire
+after seven days; Hosting rollback versions are unaffected. Candidate storage IAM
+and lifecycle changes require a separate infrastructure review/application.

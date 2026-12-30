@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../../../lib/titleCase";
 /** Pages 2..N of a session's bills. Self-canonical: these hold different
  * bills from page 1, so canonicalising them away would tell search engines
  * those bills do not exist. */
@@ -30,7 +31,7 @@ const plain = sessionPlainName(session.id, name);
 ---
 
 <Base
-  title={`Bills in the ${plain}, page ${page}`}
+  title={`Bills in the ${titleCase(plain)}, Page ${page}`}
   description={`Bills ${first.toLocaleString()}–${last.toLocaleString()} of ${all.length.toLocaleString()} in the ${name}: where each one stands and its latest action, from the official record.`}
   breadcrumbs={[
     { name: "Bills", url: "/bills/" },
@@ -40,7 +41,7 @@ const plain = sessionPlainName(session.id, name);
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/bills/" class="self-start text-small underline">All sessions</a>
-    <h1 class="t-display">Bills in the {plain}</h1>
+    <h1 class="t-display">Bills in the {titleCase(plain)}</h1>
     <p class="sm:text-lead">
       Page {page} of {pages}: bills {first.toLocaleString()} to {last.toLocaleString()} of
       {" "}{all.length.toLocaleString()}.

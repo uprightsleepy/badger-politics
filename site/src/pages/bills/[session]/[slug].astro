@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../../lib/titleCase";
 import Base from "../../../layouts/Base.astro";
 import FollowButton from "../../../components/FollowButton.astro";
 import EmbedCode from "../../../components/EmbedCode.astro";
@@ -262,7 +263,7 @@ const share = billCard(bill, sessionName);
 
     <section class="b-status sheet flex flex-col gap-6 p-5 sm:px-8 sm:py-7" aria-labelledby="status-heading">
       <div class="flex max-w-[42.5rem] flex-col gap-2">
-        <h2 id="status-heading" class="t-status">{story.headline}</h2>
+        <h2 id="status-heading" class="t-status">{titleCase(story.headline)}</h2>
         <p class="sm:text-lead"><PlainText text={story.body.join(" ")} /></p>
       </div>
       <Route stops={story.stops} stopped={story.stopped} label={`How far this ${isBill ? "bill" : "proposal"} got`} />
@@ -352,7 +353,7 @@ const share = billCard(bill, sessionName);
     <div class="b-body flex flex-col gap-9">
       {lrb.length > 0 && (
         <section class="flex max-w-[45rem] flex-col gap-3" aria-labelledby="summary">
-          <h2 id="summary" class="t-section scroll-mt-4">{summaryHeading}</h2>
+          <h2 id="summary" class="t-section scroll-mt-4">{titleCase(summaryHeading)}</h2>
           <p class="text-small text-granite">
             Summary by the <PlainText text="[[lrb|Legislative Reference Bureau]]" />, the Legislature's nonpartisan drafting office. It's their wording, not ours.
           </p>
@@ -372,7 +373,7 @@ const share = billCard(bill, sessionName);
       )}
 
       <section class="flex max-w-[45rem] flex-col gap-3" aria-labelledby="sponsors">
-        <h2 id="sponsors" class="t-section scroll-mt-4">Who's behind it</h2>
+        <h2 id="sponsors" class="t-section scroll-mt-4">Who's Behind It</h2>
         {whoLines.map((line) => <p><PlainText text={line} /></p>)}
         {sponsors.length > 0 && (
           <details class="group" data-pagefind-ignore>
@@ -383,7 +384,7 @@ const share = billCard(bill, sessionName);
             <div class="mt-2 grid gap-6 sm:grid-cols-2">
               {[
                 { title: primary.length === 1 ? "Author" : "Authors", rows: primary, role: "author" },
-                { title: "Signed on in support", rows: cosponsors, role: "supporter" },
+                { title: "Signed on in Support", rows: cosponsors, role: "supporter" },
               ].filter((g) => g.rows.length).map((g) => (
                 <div>
                   <h3 class="t-label mb-1">{g.title} <span class="font-semibold text-granite">({g.rows.length})</span></h3>
@@ -413,7 +414,7 @@ const share = billCard(bill, sessionName);
 
       {fiscalEstimates.length > 0 && (
         <section class="flex max-w-[45rem] flex-col gap-2" aria-labelledby="cost">
-          <h2 id="cost" class="t-section scroll-mt-4">What it would cost</h2>
+          <h2 id="cost" class="t-section scroll-mt-4">What It Would Cost</h2>
           <p>
             State agencies filed a <PlainText text="[[fiscal-estimate|cost estimate]]" />. Each opens as a PDF from the Legislature.
           </p>
@@ -429,7 +430,7 @@ const share = billCard(bill, sessionName);
 
       {texts.length > 0 && (
         <section class="flex max-w-[45rem] flex-col gap-2" aria-labelledby="versions">
-          <h2 id="versions" class="t-section scroll-mt-4">Versions and amendments</h2>
+          <h2 id="versions" class="t-section scroll-mt-4">Versions and Amendments</h2>
           <p>
             Every text the Legislature printed for this {isBill ? "bill" : "proposal"}, including proposed changes. Each opens on the Legislature's site.
           </p>
@@ -448,7 +449,7 @@ const share = billCard(bill, sessionName);
 
       {challenges.length > 0 && (
         <section class="flex max-w-[45rem] flex-col gap-2" aria-labelledby="court">
-          <h2 id="court" class="t-section scroll-mt-4">Court challenges</h2>
+          <h2 id="court" class="t-section scroll-mt-4">Court Challenges</h2>
           <p>
             {challenges.length === 1 ? "A federal court case challenges" : `${challenges.length} federal court cases challenge`} this law.
             Each opens its docket on CourtListener. <a href="/laws/court-challenges/" class="underline">How cases are chosen</a>.
@@ -461,7 +462,7 @@ const share = billCard(bill, sessionName);
 
       {votes.length > 0 && (
         <section class="flex max-w-[47.5rem] flex-col" aria-labelledby="votes" data-pagefind-ignore>
-          <h2 id="votes" class="t-section mb-2 scroll-mt-4">How lawmakers voted</h2>
+          <h2 id="votes" class="t-section mb-2 scroll-mt-4">How Lawmakers Voted</h2>
           <p class="mb-3">
             {votes.length === 1 ? "There was one" : `There were ${votes.length}`} <PlainText text="[[roll-call|roll call]]" /> {votes.length === 1 ? "vote" : "votes"} on this {isBill ? "bill" : "proposal"}.
             {hasSuspension && (
@@ -473,7 +474,7 @@ const share = billCard(bill, sessionName);
       )}
 
       <section class="flex max-w-[47.5rem] flex-col" aria-labelledby="history" data-pagefind-ignore>
-        <h2 id="history" class="t-section mb-2 scroll-mt-4">What happened</h2>
+        <h2 id="history" class="t-section mb-2 scroll-mt-4">What Happened</h2>
         <ol class="flex flex-col">
           {history.map((e) => (
             <li class="grid gap-0.5 border-t border-rule py-3.5 sm:grid-cols-[13.75rem_minmax(0,1fr)] sm:gap-4">

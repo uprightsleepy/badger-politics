@@ -17,7 +17,7 @@ const raceTitle = (r: (typeof races)[number]) =>
 ---
 
 <Base
-  title="Supreme Court and Court of Appeals elections"
+  title="Supreme Court and Court of Appeals Elections"
   description="Certified results of Wisconsin's statewide judicial elections: every Supreme Court race and Court of Appeals district on the spring ballot, with votes, winners and the Elections Commission's official canvass files."
   breadcrumbs={[{ name: "Elections", url: "/elections/2026/" }]}
   filters={{ type: "Race" }}
@@ -25,7 +25,7 @@ const raceTitle = (r: (typeof races)[number]) =>
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/elections/2026/" class="self-start text-small underline">Everything on the 2026 ballot</a>
-    <h1 class="t-display">Supreme Court and Court of Appeals elections</h1>
+    <h1 class="t-display">Supreme Court and Court of Appeals Elections</h1>
     <p class="sm:text-lead">
       Wisconsin voters elect the seven justices of the state Supreme Court to ten-year terms, and
       Court of Appeals judges by district to six-year terms. Both are nonpartisan races on the spring
@@ -52,7 +52,7 @@ const raceTitle = (r: (typeof races)[number]) =>
     const sources = [...new Set(held.map((r) => r.source_url))];
     return (
       <section id={`spring-${year}`} class="mt-10 max-w-[47.5rem] scroll-mt-4" aria-labelledby={`spring-${year}-heading`}>
-        <h2 id={`spring-${year}-heading`} class="t-section">{year} spring election</h2>
+        <h2 id={`spring-${year}-heading`} class="t-section">{year} Spring Election</h2>
         {!held.some((r) => r.district == null) && (
           <p class="mt-2 text-small text-granite">The certified canvass has no Supreme Court race this year.</p>
         )}

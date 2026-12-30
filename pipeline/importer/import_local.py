@@ -26,6 +26,7 @@ from importer.civicclerk import (
 )
 from importer.local_registry import TENANTS
 from importer.person_slugs import slugify
+from importer.retained_local import import_meetings
 from importer.roster import OPEN_END, load_curation
 
 SEATS_PATH = Path(__file__).resolve().parent / "local_seats.json"
@@ -549,6 +550,11 @@ def import_tenant(conn: sqlite3.Connection, spec: dict, local_dir: Path) -> dict
                     (tenant, int(item_id), event["EventId"], pid, value),
                 )
                 rollcalls += 1
+    retained = import_meetings(conn, spec, src)
+    events += retained["local_events"]
+    actions += retained["local_actions"]
+    votes += retained["local_votes"]
+    rollcalls += retained["local_rollcalls"]
     # Report votes outside office-record dates without rejecting them:
     # historical office records are incomplete; vote IDs remain authoritative.
     outside = conn.execute(
@@ -572,7 +578,7 @@ def import_tenant(conn: sqlite3.Connection, spec: dict, local_dir: Path) -> dict
     }
 
 
-def run(local_dir: Path, db_path: Path) -> None:
+def profile_refresh(local_dir: Path) -> dict:
     refresh = _optional_json(local_dir / "profiles.json", {}).get("_refresh", {})
     if not isinstance(refresh, dict) or set(refresh) - {s["tenant"] for s in TENANTS}:
         raise ValueError("Invalid local profile refresh metadata")
@@ -592,6 +598,16 @@ def run(local_dir: Path, db_path: Path) -> None:
                     or any(type(pid) is not int or pid <= 0 for pid in owners.values())
                     or len(set(owners.values())) != 15):
                 raise ValueError("Retained profiles require their archived member identities")
+    return refresh
+
+
+def run(local_dir: Path, db_path: Path) -> None:
+    if (local_dir / "historical-councils.json").exists():
+        from importer.historical_local import run as import_historical
+
+        import_historical(local_dir, db_path)
+        return
+    refresh = profile_refresh(local_dir)
     conn = sqlite3.connect(db_path)
     with conn:
         for table in TABLES:

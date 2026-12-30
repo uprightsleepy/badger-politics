@@ -75,6 +75,18 @@ export const gotoLayoutReady = async (page, url, { timeout = 60000 } = {}) => {
   }
 };
 
+/** The form reports lookup errors long before a success-only wait would time out. */
+export const waitForAddressResult = async (page, { timeout = 30000 } = {}) => {
+  const outcome = await page.waitForFunction(() => {
+    const status = document.getElementById("status")?.textContent.trim() ?? "";
+    if (/didn't respond|couldn't|doesn't fall/i.test(status)) return status;
+    return status.startsWith("Found:") && !!document.querySelector("#result:not(.hidden)");
+  }, { timeout });
+  const result = await outcome.jsonValue();
+  await outcome.dispose();
+  if (result !== true) throw new Error(result);
+};
+
 /** An empty container is not proof that a search completed successfully. */
 export const waitForNoSearchResults = async (page, query, { timeout = 30000 } = {}) => {
   await page.waitForFunction((expectedQuery) => {

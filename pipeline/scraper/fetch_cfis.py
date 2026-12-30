@@ -112,6 +112,10 @@ def build_map(db_path: Path) -> None:
         "SELECT id, name FROM people"
         " WHERE current_role IN ('Representative', 'Senator') ORDER BY name"
     ).fetchall()
+    historical = {row[0] for row in conn.execute(
+        "SELECT DISTINCT p.id FROM people p JOIN person_terms t ON t.person_id=p.id"
+        " WHERE t.chamber IN ('lower','upper')"
+    )}
     conn.close()
     person_details = load_person_details()
 
@@ -188,6 +192,20 @@ def build_map(db_path: Path) -> None:
             unresolved.append({"person": name, "person_id": person_id,
                                "hits": [h["name"] for h in hit_list[:5]]})
 
+    # Prior verified relationships do not expire when a legislator leaves office.
+    current = {person_id for person_id, _ in people}
+    previous = json.loads(MAP_PATH.read_text(encoding="utf-8")) if MAP_PATH.exists() else []
+    for entry in previous:
+        person_id = entry["person_id"]
+        if person_id in current:
+            continue
+        override = curated.get(person_id, {})
+        if (person_id not in historical or override.get("skip")
+                or (override.get("entity_id") not in (None, entry["entity_id"])
+                    and not any(kept["entity_id"] == entry["entity_id"]
+                                for kept in retained.get(person_id, [])))):
+            raise ValueError("CFIS retained historical mapping requires review")
+        mapped.append(entry)
     owners = {}
     for entry in mapped:
         entity_id = entry["entity_id"]

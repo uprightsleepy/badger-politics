@@ -17,14 +17,14 @@ const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 
 <Base
-  title={`New laws, ${biennium}–${biennium + 1}`}
+  title={`New Laws, ${biennium}–${biennium + 1}`}
   breadcrumbs={[{ name: "New laws", url: "/laws/" }]}
   description={`All ${laws.length} Wisconsin Acts of the ${biennium}–${biennium + 1} legislative session.`}
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/laws/" class="self-start text-small underline">New laws</a>
-    <h1 class="t-display">New laws, {biennium}–{biennium + 1}</h1>
+    <h1 class="t-display">New Laws, {biennium}–{biennium + 1}</h1>
     <p class="sm:text-lead">
       {laws.length.toLocaleString()} {laws.length === 1 ? "bill became a Wisconsin Act" : "bills became Wisconsin Acts"} this
       session{partials > 0 && `, ${partials.toLocaleString()} of them signed with a`}{partials > 0 && <> <a href="/partial-veto/" class="underline">partial veto</a></>}.

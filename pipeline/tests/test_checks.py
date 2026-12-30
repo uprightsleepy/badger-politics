@@ -111,6 +111,27 @@ def test_bill_count_state_written_on_success(db_path: Path, tmp_path: Path) -> N
     assert json.loads(counts_file.read_text(encoding="utf-8")) == {"2025": 1}
 
 
+def test_successful_small_drop_does_not_lower_bill_baseline(db_path, tmp_path):
+    counts = tmp_path / "counts.json"
+    counts.write_text('{"2025": 100}')
+    with sqlite3.connect(db_path) as db:
+        db.executemany("INSERT INTO bills (id, session_id, identifier, source)"
+                       " VALUES (?, '2025', ?, 'openstates')",
+                       [(f"b{i}", f"B {i}") for i in range(97)])
+    assert run_checks(db_path, counts) == []
+    assert json.loads(counts.read_text()) == {"2025": 100}
+    with sqlite3.connect(db_path) as db:
+        db.execute("DELETE FROM bills WHERE id IN ('b95', 'b96')")
+    assert any("bill count fell" in f for f in run_checks(db_path, counts))
+    assert json.loads(counts.read_text()) == {"2025": 100}
+
+
+def test_small_historical_session_cannot_disappear(db_path, tmp_path):
+    counts = tmp_path / "counts.json"
+    counts.write_text('{"2025": 1, "2024s1": 1}')
+    assert any("2024s1" in f for f in run_checks(db_path, counts))
+
+
 def test_bill_count_state_kept_when_another_check_fails(db_path: Path, tmp_path: Path) -> None:
     counts_file = tmp_path / "counts.json"
     counts_file.write_text(json.dumps({"2025": 1}), encoding="utf-8")

@@ -12,7 +12,7 @@ const general =
 ---
 
 <Base
-  title="Find your state lawmakers"
+  title="Find Your State Lawmakers"
   description="Enter your address once to see your representative and state senator: how they vote, how often they show up, and whether they're on your ballot. Your districts are remembered on this device only."
   layout="wide"
 >
@@ -20,7 +20,7 @@ const general =
        wider screens put the map or the preview beside them -->
   <div class="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-center">
     <div class="flex max-w-[37.5rem] flex-col gap-3">
-      <h1 id="page-title" tabindex="-1" class="t-display">Find your state lawmakers</h1>
+      <h1 id="page-title" tabindex="-1" class="t-display">Find Your State Lawmakers</h1>
       <p id="intro-start" class="sm:text-lead">
         Everyone in Wisconsin has two: a representative in the Assembly and a
         senator in the Senate. Enter your address to see yours.
@@ -71,7 +71,7 @@ const general =
     </div>
 
     <aside id="preview" class="flex flex-col gap-3 border-t border-rule pt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0" aria-labelledby="preview-heading">
-      <h2 id="preview-heading" class="t-label text-[1.1875rem]">What you'll see</h2>
+      <h2 id="preview-heading" class="t-label text-[1.1875rem]">What You'll See</h2>
       <ul class="flex list-disc flex-col gap-1.5 pl-5">
         <li>Who they are and how to reach them</li>
         <li>How they vote, and how often they show up</li>
@@ -83,7 +83,7 @@ const general =
   <p id="status" class="mt-3 max-w-[35rem] text-small text-granite" role="status"></p>
 
   <section id="result" class="mt-8 hidden" aria-labelledby="result-heading">
-    <h2 id="result-heading" class="sr-only">Your lawmakers</h2>
+    <h2 id="result-heading" class="sr-only">Your Lawmakers</h2>
     <div id="reps" class="flex flex-wrap items-start gap-6" data-no-rep-highlight data-general={general}></div>
     <p class="mt-6 flex max-w-[45rem] items-start gap-2.5 rounded-[0.75rem] bg-prairie-tint px-4 py-3.5">
       <span class="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-spruce" aria-hidden="true"></span>
@@ -98,7 +98,7 @@ const general =
   </section>
 
   <section id="polling" class="mt-10 flex max-w-[35rem] flex-col gap-2.5 border-t border-rule pt-6" aria-labelledby="polling-heading">
-    <h2 id="polling-heading" class="t-label text-[1.25rem]">Where do I vote?</h2>
+    <h2 id="polling-heading" class="t-label text-[1.25rem]">Where Do I Vote?</h2>
     <p>
       Your polling place depends on your ward and can change between
       elections. <a href="https://myvote.wi.gov/en-us/Find-My-Polling-Place" class="underline">Find your polling place on MyVote Wisconsin</a>,
@@ -123,6 +123,7 @@ const general =
   </section>
 
   <script>
+    import { titleCase } from "../lib/titleCase";
     import { savedDistrict, saveDistrict, forgetDistrict } from "../lib/district";
     import { forgetCityDistrict, resolveCity, savedCityDistrict } from "../lib/cityDistrict";
     import { attachSuggest } from "../scripts/addressSuggest";
@@ -164,7 +165,7 @@ const general =
     // ---- small pieces ----
     const link = (href: string, text: string) => `<a href="${esc(href)}" class="underline">${esc(text)}</a>`;
     const question = (q: string, body: string) =>
-      `<div class="flex flex-col gap-1.5 border-t border-rule pt-4"><h3 class="t-question">${esc(q)}</h3>${body}</div>`;
+      `<div class="flex flex-col gap-1.5 border-t border-rule pt-4"><h3 class="t-question">${esc(titleCase(q))}</h3>${body}</div>`;
 
     const PORTRAIT_FALLBACK =
       '<svg width="72" height="72" viewBox="0 0 48 48" aria-hidden="true" class="shrink-0 rounded-full">' +
@@ -236,7 +237,7 @@ const general =
       const alders = info.districts[String(saved.d)] ?? [];
       return (
         '<section class="sheet flex min-w-0 flex-[1_1_26rem] flex-col gap-3 p-5 sm:p-7" aria-labelledby="rep-city">' +
-        `<h2 id="rep-city" class="t-label text-[1.1875rem]">Your city council: ${link(`/local/${info.slug}/`, `${info.council}, District ${saved.d}`)}</h2>` +
+        `<h2 id="rep-city" class="t-label text-[1.1875rem]">Your City Council: ${link(`/local/${info.slug}/`, `${info.council}, District ${saved.d}`)}</h2>` +
         alders.map((m) =>
           '<p class="flex items-center gap-3">' +
           (m.image
@@ -272,7 +273,7 @@ const general =
     const previewEl = $("preview");
 
     function showStart() {
-      titleEl.textContent = "Find your state lawmakers";
+      titleEl.textContent = "Find Your State Lawmakers";
       introStart.hidden = false;
       introResult.hidden = true;
       changeWrap.hidden = true;
@@ -285,7 +286,7 @@ const general =
     function show(props: { ad: number; sd: number }, announce = false) {
       saveDistrict(props);
       const { ad, sd } = props;
-      titleEl.textContent = "Your state lawmakers";
+      titleEl.textContent = "Your State Lawmakers";
       introStart.hidden = true;
       introResult.textContent =
         `You live in Assembly District ${ad} and Senate District ${sd}. ` +

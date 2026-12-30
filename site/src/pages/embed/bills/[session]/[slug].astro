@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../../../lib/titleCase";
 /** A bill's status card for other sites to frame (layouts/Embed). */
 import Embed from "../../../../layouts/Embed.astro";
 import { actionsFor, billsFor, builtSessions, meta } from "../../../../lib/db";
@@ -30,7 +31,7 @@ const latest = bill.latest_action_date ?? actions.at(-1)?.date;
   </p>
   <h1 class="t-section">{clip(subject, 100)}</h1>
   <div class="flex flex-col gap-1 rounded-2xl bg-limestone px-4 py-3">
-    <h2 class="t-question">{story.headline}</h2>
+    <h2 class="t-question">{titleCase(story.headline)}</h2>
     <p class="text-small">{plain(story.body[0] ?? "")}</p>
     {latest && <p class="text-fine text-granite">Latest action {fmtDate(latest)}</p>}
   </div>

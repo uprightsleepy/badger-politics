@@ -1,0 +1,30 @@
+# Only the offline build target receives the two dependency manifests.
+FROM node:22-bookworm-slim AS tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates chromium curl git python3 python3-dev time \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory /repo \
+    && git config --system --add safe.directory /repo/pipeline/vendor/openstates-scrapers
+
+# Use the public Linux x64 releases without a container registry login.
+# Update each release URL and its published SHA-256 together.
+RUN curl -fsSL --retry 3 -o /tmp/uv.tar.gz \
+    https://github.com/astral-sh/uv/releases/download/0.12.5/uv-x86_64-unknown-linux-gnu.tar.gz \
+    && echo '68a509da24b06b4223a1c0175fb5eb5bc79342b76cbeff0cfe51ac3f5b17b6b2  /tmp/uv.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/uv.tar.gz -C /usr/local/bin --strip-components=1 uv-x86_64-unknown-linux-gnu/uv \
+    && rm /tmp/uv.tar.gz
+RUN curl -fsSL --retry 3 -o /tmp/tofu.tar.gz \
+    https://github.com/opentofu/opentofu/releases/download/v1.13.0/tofu_1.13.0_linux_amd64.tar.gz \
+    && echo '1f0cb37fc85dea4e7633a72aca2332b801f72650a32be911b8b9b32907f214fb  /tmp/tofu.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/tofu.tar.gz -C /usr/local/bin tofu \
+    && rm /tmp/tofu.tar.gz
+ENV HOME=/home/node BROWSER_PATH=/usr/bin/chromium GIT_OPTIONAL_LOCKS=0 CI=true CHECKPOINT_DISABLE=1
+USER node
+RUN uv --version && tofu --version && mkdir -p /home/node/.local/state/badger-politics
+WORKDIR /repo
+ENTRYPOINT ["bash", "pipeline/run-local.sh"]
+
+# Resolve Python dependencies before mounting any private inputs.
+FROM tools AS offline
+COPY --chown=node:node pyproject.toml uv.lock /home/node/
+RUN cd /home/node && uv sync --locked --python 3.11

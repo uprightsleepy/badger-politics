@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../../lib/titleCase";
 /** Page 1 of a session's bills. This used to render all 2,749 proposals in
  * one 2 MB document behind a client-side filter. The views by status are
  * real links to per-status pages: same one-tap behaviour, but each view is
@@ -32,14 +33,14 @@ const lead = sessionLead(session.id);
 ---
 
 <Base
-  title={`Bills in the ${plain}`}
+  title={`Bills in the ${titleCase(plain)}`}
   description={`All ${n(bills.length)} bills and resolutions of the ${name}: where each one stands, its latest action, and links to every roll call.`}
   breadcrumbs={[{ name: "Bills", url: "/bills/" }]}
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href="/bills/" class="self-start text-small underline">All sessions</a>
-    <h1 class="t-display">Bills in the {plain}</h1>
+    <h1 class="t-display">Bills in the {titleCase(plain)}</h1>
     <p class="sm:text-lead">{lead}</p>
     {session.data_quality === "partial" && (
       <p class="text-small text-granite">

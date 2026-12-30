@@ -14,6 +14,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { DIST } from "./lib/serve.mjs";
+import { verifySitemap } from "./lib/seo.mjs";
+import { billSitemapDates } from "../src/lib/db.ts";
 
 const DB_PATH = process.env.WI_DATABASE_PATH ?? fileURLToPath(new URL("../../data/wi.sqlite", import.meta.url));
 const db = new Database(DB_PATH, { readonly: true });
@@ -301,6 +303,12 @@ if (!/not affiliated with the State of Wisconsin/i.test(home)) {
 } else {
   pass("independence disclaimer present");
 }
+
+// Verify the output itself so route-filter and database-path regressions
+// cannot silently drop source dates or hide public records from the sitemap.
+const seo = await verifySitemap(DIST, billSitemapDates());
+for (const error of seo.errors) fail(error);
+if (!seo.errors.length) pass(`SEO: ${seo.urls} sitemap URLs, ${seo.lastmod} source dates, ${seo.html} HTML files checked`);
 
 console.log(
   failures === 0

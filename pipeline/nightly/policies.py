@@ -25,7 +25,7 @@ PREFIX = "parser-state/checkpoints/policies/"
 NAME = re.compile(re.escape(PREFIX) + r"\d{8}T\d{6}\.\d{6}Z-\d+-\d+/[01]\.json")
 
 
-def refresh(runner: Runner, access: SourceAccess) -> bool:
+def refresh(runner: Runner, access: SourceAccess, *, show_reasons: bool = False) -> bool:
     if access.report_path is not None:
         raise ValueError("The policy job must perform live checks")
     runner.check_lock()
@@ -50,14 +50,16 @@ def refresh(runner: Runner, access: SourceAccess) -> bool:
                 report["sources"][host] = {"state": "blocked", "reason": str(error)}
             else:
                 report["sources"][host] = {"state": "approved", "checked_at": time.time()}
-            print(f"{host}: {report['sources'][host]['state']}", flush=True)
+            entry = report["sources"][host]
+            detail = f" ({entry['reason']})" if show_reasons and "reason" in entry else ""
+            print(f"{host}: {entry['state']}{detail}", flush=True)
     finally:
         runner.check_lock()
         runner.store.put_json(prefix + "1.json", report, runner.scratch)
     return all(entry["state"] in ("approved", "paused") for entry in report["sources"].values())
 
 
-def restore(store, target: Path, policies: dict) -> None:
+def restore(store, target: Path, policies: dict, *, scoped=False) -> None:
     names = store.list_names(PREFIX)
     if not names or any(not NAME.fullmatch(name) for name in names):
         raise SourceAccessError("Policy report missing or invalid; run the policy-only job")
@@ -67,7 +69,7 @@ def restore(store, target: Path, policies: dict) -> None:
     now = time.time()
     validate_report(report, policies, now)
     for host, policy in policies.items():
-        if not policy.get("paused"):
+        if not scoped and not policy.get("paused"):
             require_approval(report, host, now)
     target.parent.mkdir(parents=True, exist_ok=True)
     save_json(target, report)
@@ -77,18 +79,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=("refresh", "restore"))
     ap.add_argument("--bucket", default="badgerpolitics-prod-snapshots")
+    ap.add_argument("--scoped", action="store_true")
     args = ap.parse_args()
     root = Path(__file__).resolve().parents[1]
     store = GCS(args.bucket)
     access = SourceAccess(use_report=False)
     if args.action == "restore":
-        restore(store, root.parent / ".private/policies/report.json", access.policies)
+        restore(store, root.parent / ".private/policies/report.json", access.policies,
+                scoped=args.scoped)
         print("Restored current source policy checks; no source requests")
         return 0
     execution = f"{os.environ.get('GITHUB_RUN_ID', '')}-{os.environ.get('GITHUB_RUN_ATTEMPT', '')}"
     runner = Runner(store, root, os.environ.get("GITHUB_RUN_ID", ""),
                     os.environ.get("GITHUB_SHA", ""), execution)
-    return 0 if refresh(runner, access) else 1
+    complete = refresh(runner, access)
+    return 0 if complete or args.scoped else 1
 
 
 if __name__ == "__main__":

@@ -12,7 +12,16 @@
       "https://tomtiffany.com/",
       "https://campaignfinance.wi.gov/report-download/0104212-CF-2--2026_January_Continuing--ORIGINAL--full--2026-01-16-01-01-22.pdf"
     ],
-    "verified": "2026-09-09"
+    "verified": "2026-09-09",
+    "election_result": {
+      "election_date": "2026-11-03",
+      "certified_date": "2026-11-30",
+      "elected": false,
+      "source_url": "https://elections.wi.gov/sites/default/files/documents/November%203%202026%20General%20Election%20Canvass%20Statements_Signed.pdf",
+      "source_page": 1,
+      "basis": "The signed statewide canvass names David Crowley as elected governor. The accompanying ward-by-ward workbook names the Tom Tiffany / David Varnam ticket as a candidate in the same contest.",
+      "verified": "2026-12-29"
+    }
   },
   {
     "bioguide": null,
@@ -27,6 +36,15 @@
       "https://www.crowleyforwi.com/",
       "https://campaignfinance.wi.gov/report-download/0105751-CF-2--2026_January_Continuing--AMENDED--full--2026-01-16-05-01-16.pdf"
     ],
-    "verified": "2026-09-10"
+    "verified": "2026-09-10",
+    "election_result": {
+      "election_date": "2026-11-03",
+      "certified_date": "2026-11-30",
+      "elected": true,
+      "source_url": "https://elections.wi.gov/sites/default/files/documents/November%203%202026%20General%20Election%20Canvass%20Statements_Signed.pdf",
+      "source_page": 1,
+      "basis": "The signed statewide canvass, page 1, explicitly certifies David Crowley as elected governor in the November 3, 2026 general election.",
+      "verified": "2026-12-29"
+    }
   }
 ]

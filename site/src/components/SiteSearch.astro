@@ -1,0 +1,344 @@
+---
+import { builtSessions } from "../lib/db";
+interface Props { billsOnly?: boolean; }
+const { billsOnly = false } = Astro.props;
+const sessions = builtSessions();
+const SEARCH_TYPES: [string, string][] = [
+  // label, Pagefind type facet ("Bills" is two page types, split on |)
+  ["All", ""],
+  ["Bills", "Bill|Resolution"],
+  ["Lawmakers", "Legislator"],
+  ["Committees", "Committee"],
+  ["Topics", "Topic"],
+  ["Districts", "District"],
+  ["Money", "Campaign money"],
+];
+const FIELD =
+  "min-h-12 min-w-0 rounded-[0.625rem] border-2 border-edge bg-white px-3 text-body text-spruce placeholder:text-granite focus:border-lake lg:min-h-11";
+---
+  <section id="search" class="mt-6 flex min-w-0 scroll-mt-4 flex-col gap-3" aria-labelledby="search-heading" data-bills-only={billsOnly ? "true" : undefined}>
+    <h2 id="search-heading" class={billsOnly ? "t-section" : "sr-only"}>{billsOnly ? "Search Wisconsin Bills" : "Search Bills, Lawmakers and Money"}</h2>
+    <form id="search-form" action={billsOnly ? "/subjects/#search" : "/#search"} method="get" class="flex flex-col gap-2" role="search" aria-labelledby="search-heading">
+        <label class="sr-only" for="q">{billsOnly ? "Search Wisconsin bills" : "Search bills, lawmakers and money"}</label>
+        <div class="flex flex-wrap gap-2.5">
+          <input
+            id="q"
+            name="q"
+            type="search"
+            placeholder={billsOnly ? "Try rent, child care, PFAS or AB 1" : "Search bills, lawmakers and money: try child care or AB 656"}
+            class={`${FIELD} flex-1 basis-48`}
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-secondary">Search</button>
+        </div>
+        <slot />
+        {/* facets baked into the index at build time; "All" is no filter */}
+        <div id="search-filters" class="mt-2 hidden flex-wrap items-center gap-2" role="group" aria-label="Show only" data-pagefind-ignore>
+          {(billsOnly ? [["Bills", "Bill|Resolution"]] : SEARCH_TYPES).map(([label, type], i) => (
+            <button type="button" data-type-chip={type} aria-pressed={i === 0 ? "true" : "false"} class="chip">
+              {label}
+            </button>
+          ))}
+          <span id="bill-filters" class="hidden w-full flex-wrap items-center gap-2">
+            <label class="sr-only" for="f-session">Session</label>
+            <select id="f-session" class={`${FIELD} max-w-full text-small`}>
+              <option value="">All sessions</option>
+              {sessions.map((se) => (
+                <option value={se.name ?? se.id}>{se.name ?? se.id}</option>
+              ))}
+            </select>
+            <label class="sr-only" for="f-outcome">Where it ended up</label>
+            <select id="f-outcome" class={`${FIELD} max-w-full text-small`}>
+              <option value="">Any outcome</option>
+              <option value="Became law">Became law</option>
+              <option value="Vetoed">Vetoed</option>
+              <option value="Died at session end">Stopped when the session ended</option>
+              <option value="Passed one chamber">Passed one chamber</option>
+              <option value="Adopted">Adopted</option>
+            </select>
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="search-status" role="status" class="text-small text-granite"></p>
+          <button id="search-clear" type="button" class="hidden min-h-11 px-1 text-small font-bold text-lake underline">Clear filters</button>
+        </div>
+        <div id="search-results" class="hidden divide-y divide-rule border-y border-rule"></div>
+        <button id="search-more" type="button" class="btn btn-secondary mt-2 hidden self-start">Show more results</button>
+    </form>
+  </section>
+
+  <script is:inline type="module">
+    // Thin custom UI over the Pagefind API.
+    // is:inline (needed for the runtime /pagefind/ import) can't reach the
+    // bundled lib/html escaper, so this one script carries its own copy
+    const esc = (s) =>
+      s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const billsOnly = document.getElementById("search").dataset.billsOnly === "true";
+    const defaultType = billsOnly ? "Bill|Resolution" : "";
+    const input = document.getElementById("q");
+    const box = document.getElementById("search-results");
+    const status = document.getElementById("search-status");
+    const chips = [...document.querySelectorAll("[data-type-chip]")];
+    const billOnly = document.getElementById("bill-filters");
+    const fSession = document.getElementById("f-session");
+    const fOutcome = document.getElementById("f-outcome");
+    const more = document.getElementById("search-more");
+    const clear = document.getElementById("search-clear");
+    const filterBar = document.getElementById("search-filters");
+    let pagefind;
+    let timer;
+
+    // "Bills" is two page types, so a chip carries any-of values split on |
+    const activeFilters = () => {
+      const chip = chips.find((c) => c.getAttribute("aria-pressed") === "true");
+      const types = chip?.dataset.typeChip ? chip.dataset.typeChip.split("|") : null;
+      const f = {};
+      if (types) f.type = { any: types };
+      const billsMode = types?.includes("Bill") ?? false;
+      billOnly.classList.toggle("hidden", !billsMode);
+      billOnly.classList.toggle("inline-flex", billsMode);
+      if (billsMode && fSession.value) f.session = fSession.value;
+      if (billsMode && fOutcome.value) f.outcome = fOutcome.value;
+      clear.classList.toggle("hidden", billsOnly ? !fSession.value && !fOutcome.value : !types);
+      return f;
+    };
+    for (const c of chips) {
+      c.addEventListener("click", () => {
+        for (const o of chips) o.setAttribute("aria-pressed", String(o === c));
+        run();
+      });
+    }
+    fSession.addEventListener("change", () => run());
+    fOutcome.addEventListener("change", () => run());
+    const clearFilters = () => {
+      for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.typeChip === defaultType));
+      fSession.value = "";
+      fOutcome.value = "";
+      run();
+    };
+    clear.addEventListener("click", clearFilters);
+
+    // Short highlights need a real stem match, not Pagefind's prefix fallback.
+    const resultFilter = (query, pagefind, filters) => {
+      const words = [...new Set(query.toLowerCase().split(/\s+/)
+        .map((w) => w.replace(/[^a-z0-9]/g, "")).filter(Boolean))];
+      const exact = new Map();
+      const shared = (a, b) => {
+        let n = 0;
+        while (n < a.length && n < b.length && a[n] === b[n]) n++;
+        return n;
+      };
+      return async (result) => {
+        const data = await result.data();
+        const marks = [...data.excerpt.matchAll(/<mark>(.*?)<\/mark>/g)].map((m) =>
+          m[1].replace(/[^A-Za-z0-9]/g, "").toLowerCase(),
+        );
+        if (!marks.length) return data;
+        for (const word of words) {
+          if (marks.some((m) => m.length >= 3 && shared(m, word) >= Math.min(4, word.length))) {
+            return data;
+          }
+        }
+        for (const word of words) {
+          if (!marks.some((m) => m.length === 3 && shared(m, word) === 3)) continue;
+          if (!exact.has(word)) {
+            // Quoted terms retain stemming (taxes → tax, running → run).
+            exact.set(word, pagefind.search(`"${word}"`, { filters })
+              .then((search) => new Set(search.results.map((r) => r.id))));
+          }
+          if ((await exact.get(word)).has(result.id)) return data;
+        }
+        return null;
+      };
+    };
+
+    // Recent searches, device-only like everything else personal here.
+    const RECENTS_KEY = "bp-recent-q";
+    const recents = () => {
+      try { return JSON.parse(localStorage.getItem(RECENTS_KEY)) ?? []; } catch { return []; }
+    };
+    const remember = (q) => {
+      try {
+        const list = [q, ...recents().filter((r) => r !== q)].slice(0, 6);
+        localStorage.setItem(RECENTS_KEY, JSON.stringify(list));
+      } catch {}
+    };
+    const showRecents = () => {
+      const list = recents();
+      if (!list.length || input.value.trim().length >= 2) return;
+      box.innerHTML =
+        `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"><span class="text-small font-bold text-granite">Recent searches</span>` +
+        list.map((q) => `<button type="button" data-recent="${esc(q)}" class="min-h-11 px-1 text-left text-lake underline">${esc(q)}</button>`).join("") +
+        `<button type="button" data-clear-recents class="ml-auto min-h-11 px-1 text-small font-bold text-granite underline">Clear</button></div>`;
+      box.classList.remove("hidden");
+    };
+    box.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-recent]");
+      if (r) { input.value = r.dataset.recent; run(); return; }
+      if (e.target.closest("[data-clear-recents]")) {
+        try { localStorage.removeItem(RECENTS_KEY); } catch {}
+        box.innerHTML = ""; box.classList.add("hidden"); input.focus();
+      }
+      if (e.target.closest("[data-clear-filters]")) {
+        clearFilters();
+      }
+    });
+    input.addEventListener("focus", showRecents);
+
+    // one compact metadata line per result, from the facets baked into the
+    // index: "Bill · 2025-2026 Regular Session · Became law"
+    const metaLine = (filters) => {
+      if (!filters) return "";
+      const first = (k) => filters[k]?.[0];
+      const parts = [first("type"), first("session") ?? first("party"),
+                     first("outcome") ?? first("chamber")].filter(Boolean);
+      return parts.length
+        ? `<span class="mb-0.5 block text-fine text-granite">${esc(parts.join(" · "))}</span>`
+        : "";
+    };
+
+    // an exact identifier should beat fuzzy prose matches
+    const BILL_ID = /^(ab|sb|ajr|sjr|ar|sr)\s*(\d+)$/i;
+    const SEAT = /^(assembly|senate)\s+(?:district\s+)?(\d{1,3})$/i;
+
+    let seq = 0;
+    let results;
+    const saveSearch = () => {
+      const url = new URL(location.href);
+      const type = chips.find(c => c.getAttribute("aria-pressed") === "true")?.dataset.typeChip ?? "";
+      for (const [key, value] of Object.entries({
+        q: input.value.trim(), type,
+        session: type === "Bill|Resolution" ? fSession.value : "",
+        outcome: type === "Bill|Resolution" ? fOutcome.value : "",
+      })) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      history.replaceState(null, "", url);
+    };
+
+    async function run() {
+      const mySeq = ++seq;
+      const q = input.value.trim();
+      const filters = activeFilters();
+      saveSearch();
+      input.dispatchEvent(new CustomEvent("search-query", { detail: q }));
+      results = null;
+      more.classList.add("hidden");
+      box.innerHTML = "";
+      // the chips only matter once there is something to filter
+      filterBar.classList.toggle("hidden", q.length < 2);
+      filterBar.classList.toggle("flex", q.length >= 2);
+      if (q.length < 2) {
+        box.classList.add("hidden");
+        status.textContent = "";
+        showRecents();
+        return;
+      }
+      status.textContent = "Searching…";
+      try {
+        pagefind ??= await import("/pagefind/pagefind.js");
+        if (mySeq !== seq) return;
+        const search = await pagefind.search(q, { filters });
+        if (mySeq !== seq) return;
+        const seat = q.match(SEAT);
+        if (seat && (!filters.type || filters.type.any.includes("District"))) {
+          box.innerHTML = `<a href="/districts/${seat[1].toLowerCase()}-${Number(seat[2])}/" class="group block px-1 py-3 text-spruce no-underline hover:bg-fog"><span class="mb-0.5 block text-fine text-granite">District</span><span class="font-display font-bold text-lake underline">${seat[1][0].toUpperCase()}${seat[1].slice(1).toLowerCase()} District ${Number(seat[2])}</span></a>`;
+        }
+        results = { seq: mySeq, q, filters, candidates: search.results, offset: 0, count: 0, filter: resultFilter(q, pagefind, filters) };
+        await loadMore(results);
+      } catch {
+        if (mySeq === seq) status.textContent = "Search is unavailable. Try Search again.";
+      }
+    }
+
+    async function loadMore(state) {
+      if (!state || state.seq !== seq) return;
+      more.disabled = true;
+      status.textContent = "Loading results…";
+      const good = [];
+      const start = state.offset;
+      try {
+        while (good.length < 8 && state.offset < state.candidates.length) {
+          const batch = state.candidates.slice(state.offset, state.offset + 8);
+          const loaded = await Promise.all(batch.map(state.filter));
+          if (state.seq !== seq) return;
+          state.offset += batch.length;
+          good.push(...loaded.filter(Boolean));
+        }
+      } catch {
+        if (state.seq === seq) {
+          state.offset = start;
+          state.filter = resultFilter(state.q, pagefind, state.filters);
+          more.disabled = false;
+          more.classList.remove("hidden");
+          status.textContent = "Could not load more results. Try Show more results again.";
+        }
+        return;
+      }
+      const { q, filters } = state;
+      const idMatch = q.match(BILL_ID);
+      if (idMatch) {
+        const ident = `${idMatch[1].toUpperCase()} ${idMatch[2]}`;
+        good.sort((a, b) =>
+          Number((b.meta?.title ?? "").startsWith(ident)) -
+          Number((a.meta?.title ?? "").startsWith(ident)));
+      }
+      if (good.length) remember(q);
+      const anyFilter = billsOnly ? !!filters.session || !!filters.outcome : Object.keys(filters).length > 0;
+      box.insertAdjacentHTML("beforeend", good
+            .map(
+              (r) => `
+        <a href="${esc(r.url)}" class="block px-1 py-3 text-spruce no-underline hover:bg-fog">
+          ${metaLine(r.filters)}<span class="font-display font-bold text-lake underline">${esc(r.meta?.title ?? r.url)}</span>
+          <span class="mt-0.5 block text-small">…${r.excerpt}…</span>
+        </a>`,
+            )
+            .join(""));
+      state.count += good.length;
+      if (!box.children.length) box.innerHTML = `<div class="px-1 py-3">
+             <p>Nothing matches “${q.replace(/[<>&]/g, "")}”${anyFilter ? " with these filters" : ""}.</p>
+             <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+               ${anyFilter ? '<button type="button" data-clear-filters class="min-h-11 font-bold text-lake underline">Clear filters</button>' : ""}
+               <a href="/my-reps/" class="underline">Find your lawmakers</a>
+               <a href="https://docs.legis.wisconsin.gov/search?q=${encodeURIComponent(q)}" class="underline">Search the official record</a>
+             </p>
+           </div>`;
+      box.classList.remove("hidden");
+      more.disabled = false;
+      more.classList.toggle("hidden", state.offset >= state.candidates.length);
+      status.textContent = state.count
+        ? `${state.count} matches shown, ordered by relevance.${state.offset < state.candidates.length ? " More results available." : ""}`
+        : box.querySelector(":scope > a") ? "District shortcut shown." : "No results.";
+    }
+    more.addEventListener("click", () => loadMore(results));
+
+    input.addEventListener("input", () => {
+      ++seq;
+      more.classList.add("hidden");
+      clearTimeout(timer);
+      timer = setTimeout(run, 300);
+    });
+    document.getElementById("search-form").addEventListener("submit", e => {
+      e.preventDefault();
+      clearTimeout(timer);
+      run();
+    });
+    const restoreSearch = () => {
+      const params = new URLSearchParams(location.search);
+      input.value = params.get("q") ?? "";
+      const type = chips.some(c => c.dataset.typeChip === params.get("type")) ? params.get("type") : defaultType;
+      for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.typeChip === type));
+      fSession.value = params.get("session") ?? "";
+      fOutcome.value = params.get("outcome") ?? "";
+      if (input.value) input.focus();
+      run();
+    };
+    window.addEventListener("popstate", restoreSearch);
+    restoreSearch();
+  </script>
+
+<style is:global>
+  #search-results mark { background: transparent; color: inherit; font-weight: 700; }
+</style>
+

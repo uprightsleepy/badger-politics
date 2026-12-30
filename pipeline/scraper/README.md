@@ -133,7 +133,7 @@ See [scheduling and activation](../../docs/nightly-parser-hosting.md#daily-polic
 | Source / collector | Robots result and current decision | Terms / permitted scope |
 | --- | --- | --- |
 | Wisconsin Legislature (`scrape`, contacts, subjects, executive orders, session rosters, enrichers) | [docs robots](https://docs.legis.wisconsin.gov/robots.txt) restrict internal mechanisms and `/search`; only reviewed year/document and executive-order routes are enabled. The changed robots file (now disallowing `/search`) was reviewed and approved by the repo owner on 2026-10-11. [Schedule robots](https://committeeschedule.legis.wisconsin.gov/robots.txt) returns 404. Minimum 1 second/request. | Reviewed [Legislature](https://legis.wisconsin.gov/) and [records site](https://docs.legis.wisconsin.gov/); no separate public-site terms link or conflicting collection restriction found. Official legislative records and office contacts only; retain attribution. |
-| CFIS (`fetch_cfis`, `fetch_cf_committees`) | [Robots](https://campaignfinance.wi.gov/robots.txt) leaves the three used JSON procedures open to general crawlers; named AI agents are blocked. Both general groups were reviewed. Conservative 10-second interval because a crawl-delay directive has ambiguous placement. | [Official public search](https://ethics.wi.gov/Pages/CampaignFinance/ViewReports.aspx), [Commission reuse notice, pp. 8–9](https://ethics.wi.gov/Resources/20251021%20Open%20Session%20Materials%20Revised.pdf): noncommercial civic reporting only; no sale, commercial use, solicitations, or AI training. Preserve `alwaysRespectPiiRedaction`. This is the public frontend's JSON interface, not a documented API service guarantee. Do not use an AI browsing agent to collect its records or change identities to avoid restrictions. |
+| CFIS (`fetch_cfis`, `fetch_cf_committees`) | [Robots](https://campaignfinance.wi.gov/robots.txt) leaves the three reviewed JSON procedures open to general crawlers. Named AI agents are blocked. Keep the 10-second minimum interval. | [Official public search](https://ethics.wi.gov/Pages/CampaignFinance/ViewReports.aspx), [Commission reuse notice, pp. 8-9](https://ethics.wi.gov/Resources/20251021%20Open%20Session%20Materials%20Revised.pdf). Use only for noncommercial civic reporting. No sale, commercial use, solicitations or AI training. Preserve `alwaysRespectPiiRedaction`. This is the public frontend's JSON interface. Do not use an AI browsing agent to collect its records or change identities to avoid restrictions. |
 | WEC ballot, referendum-notice and canvass files (`fetch_wec`, `fetch_wec_results`) | [Robots](https://elections.wi.gov/robots.txt) permits the files paths and names no agents. Rechecked 2026-10-11 with the unchanged fingerprint. Results and report pages (`/election-result/...`, `/media/...`, `/sitemap.xml`) now answer the project identity with a Cloudflare challenge (HTTP 403, `cf-mitigated: challenge`); the files paths answer 200. GET only on `/sites/default/files/documents/*.pdf|xlsx` and `/sites/default/files/legacy/*.xlsx`, 10-second interval, pinned files fetched once. | The site publishes no separate terms of use; its footer carries a general copyright notice over public records (Wis. Stat. 19.31), the basis on which certified canvasses were already used. Never work around a denial: no other identity, browser or archive copy is used to read the challenged pages. See [canvass history](#canvass-history-2026-10-11). |
 | OpenStates people/committees; congressional roster | Robots returned 404 on [api.github.com](https://api.github.com/robots.txt), [raw.githubusercontent.com](https://raw.githubusercontent.com/robots.txt), and [unitedstates.github.io](https://unitedstates.github.io/robots.txt). Only the specific roster repositories/paths are enabled, minimum 1 second/request. | [GitHub API terms](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#h-api-terms), [rate handling](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#handle-rate-limit-errors-appropriately), [people license](https://github.com/openstates/people/blob/main/LICENSE), [congress roster dedication](https://github.com/unitedstates/congress-legislators#public-domain). CC0/public-domain roster data; no unrelated GitHub user data. |
 | Federal roll calls | [House robots](https://clerk.house.gov/robots.txt) returns 404. [Senate robots](https://www.senate.gov/robots.txt) redirects to its specific `file_not_found.htm` page; this known missing response is recorded explicitly, not interpreted as an allow-all file. XML paths only, minimum 1 second/request. | [House rights/reproductions](https://clerk.house.gov/PrivacyPolicy), [Senate XML publication](https://www.senate.gov/legislative/LIS/roll_call_lists/vote_menu_119_2.htm), [Senate privacy policy](https://www.senate.gov/general/privacy.htm). Attribute factual voting records; no photos, broadcast footage, endorsements, or campaign advertising. |
@@ -321,6 +321,19 @@ paths; `/617/Common-Council` stays permitted. The request floor for that host
 rises from five to ten seconds to honor the new directive. Both fingerprints
 are recorded; paths, identity and scope are unchanged.
 
+## CFIS robots recheck (2026-12-21)
+
+The repo owner reviewed and approved the changed [robots file](https://campaignfinance.wi.gov/robots.txt)
+for the existing identified civic collector. The list of excluded agents
+expanded. The four general exclusions listed in the November review and
+the ten-second delay remain in place. The approved GET procedures under
+`/api/trpc/` remain `publicFrontendApi.getTransactions`,
+`publicFrontendApi.getTransactionsTotalCount` and `entity.searchEntities`.
+The [public search guidance](https://ethics.wi.gov/Pages/CampaignFinance/ViewReports.aspx)
+and [reuse notice](https://ethics.wi.gov/Resources/20251021%20Open%20Session%20Materials%20Revised.pdf)
+are linked above. Only the reviewed fingerprint changed. Continue to enforce
+redaction, noncommercial civic use and the existing identifying User-Agent.
+
 ## CFIS robots recheck (2026-11-22)
 
 The nightly stopped on 2026-09-16 because the CFIS [robots file](https://campaignfinance.wi.gov/robots.txt)
@@ -391,6 +404,59 @@ rebuilds the entire table. Keep original HTML, session, official source URL and
 download date outside public Git. Validate and merge partial approved updates
 into the existing archive before running an import. Archive importers fail on
 missing input rather than silently substituting empty data.
+## Federal rollover and cache review (2026-12-28)
+
+Rechecked [Senate robots](https://www.senate.gov/robots.txt),
+[House robots](https://clerk.house.gov/robots.txt), and
+[roster robots](https://unitedstates.github.io/robots.txt) through the existing
+policy guard; their reviewed responses remain unchanged. Reviewed the
+[Senate vote access guidance](https://www.senate.gov/legislative/HowTo/how_to_votes.htm),
+[Senate internet policy](https://www.senate.gov/usage/internetpolicy.htm),
+[House privacy policy](https://clerk.house.gov/PrivacyPolicy) and existing
+public-domain congressional roster scope. No applicable prohibition on the
+existing public-record routes was identified. This change uses the same hosts,
+identifying User-Agent, one-second minimum pacing, cache and denial protections.
+
+The scope is Senate `/legislative/LIS/roll_call_lists/vote_menu_C_S.xml` and
+`/legislative/LIS/roll_call_votes/voteCS/vote_C_S_N.xml`, House
+`/evs/YYYY/rollNNN.xml`, and the roster's
+`/congress-legislators/legislators-current.json`. Frozen run dates now bound the
+periods, including 2027; no future Senate session is probed. The
+[official Congress dates](https://www.senate.gov/legislative/DatesofSessionsofCongress.htm)
+put the new Congress at January 3 noon; date-only UTC plans conservatively select
+the new period from January 4. This is a collection boundary, not a claim that
+the first vote or future menu has been published. Malformed responses and gaps
+fail validation; replacement writes preserve the previous file until complete.
+House archive validation also allows the outgoing period's January 1-3 spillover,
+as present in the saved official 2012 rolls 655-659. Period identity, member data
+and tallies still must match. Explicit official vacatur is distinct from provider
+error XML; the latter is rejected and never interpreted as end-of-year evidence.
+
+### House listing reconciliation (2026-12-28)
+
+The official [Votes page](https://clerk.house.gov/Votes) now links to the
+[legacy listing](https://clerk.house.gov/evslegacy/2026/index.asp) under
+`/evslegacy/YYYY/`; the former `/evs/YYYY/index.asp` returns 404. Rechecked the
+[robots file](https://clerk.house.gov/robots.txt) (404) and
+[public information and reuse policy](https://clerk.house.gov/PrivacyPolicy).
+No applicable restriction prohibits reading these public record listings. Keep
+the existing identifying User-Agent, one-second pacing, TLS and denial guards.
+
+The added scope is GET `/evslegacy/YYYY/index.asp` and its explicitly linked
+`ROLL_NNN.asp`/`ROLL_NNNN.asp` range pages. These identify the archive period and
+complete roll ranges. Read every declared range, require contiguous numbers and
+matching period/link identities, and recheck the index before accepting the year.
+Unknown formats, shrinking listings, missing listed XML and access failures stop
+collection. Unpublished empty/new-year formats require review; they are not
+silently accepted as complete.
+
+Do not enumerate XML URLs until an error: nonexistent numbers can return HTTP
+200 with an `Error sanitizing file` body. Only the exact known error response,
+bound to its filename and absent from a complete official listing, may be moved
+from `house/` to private `house-rejected/`. Listed corrupt files require a validated
+replacement. Preserve raw errors, listing pages and per-year receipts. The
+importer accepts an empty roll only with explicit official vacatur evidence.
+
 ## Federal campaign finance (2026-09-09)
 
 The [FEC bulk downloads](https://www.fec.gov/data/browse-data/?tab=bulk-data) publish
@@ -443,6 +509,27 @@ general crawlers from images. Collect only the image URL metadata on the permitt
 city roster, and leave image loading to visitors' browsers. Do not download images
 or run automated image-load checks against that host. Waukesha redirects portraits
 to its `webfile.waukesha-wi.gov/waukeshawi25/` image host (robots 404 at review).
+
+## Local recovery operator hold (2026-12-23)
+
+Legistar collection and policy probes are paused on all six recorded hosts at the
+operator's direction. This is an operational hold after technical access denials,
+not a new claim about published prohibitions. Existing policy URLs and route scopes
+remain recorded in `source_policies.json`; no new permissions are inferred. The old
+December 22 local review cannot override this hold.
+
+Ordinary local collection with the approved historical descriptor verifies the
+sealed September 15 five-council archive and collects only Green Bay through its
+existing CivicClerk route. Historical coverage dates and incomplete coverage remain
+unchanged. Verification of the current Wisconsin and CivicClerk policy pages was
+inconclusive in the review environment; scopes and fingerprints were not expanded.
+Runtime policy checks remain mandatory for requests to those sources.
+
+Before a new legislative biennium, review the pinned session catalog, active bill
+sessions, term mapping and event-calendar period. `scraper.scrape --as-of YYYY-MM-DD`
+uses the frozen run date and stops before
+collection if that biennium is missing. The current pin does not authorize a guessed
+2027 catalog. Bills and votes from earlier sessions survive a later session refresh.
 
 ## Federal court challenges (2026-10-11)
 

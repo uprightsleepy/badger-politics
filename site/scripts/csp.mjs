@@ -11,6 +11,7 @@
  * Usage: node scripts/csp.mjs https://badgerpolitics-dev.web.app
  */
 import { launchBrowser } from "./lib/serve.mjs";
+import { waitForAddressResult } from "./lib/readiness.mjs";
 
 const BASE = process.argv[2] ?? "https://badgerpolitics-dev.web.app";
 const browser = await launchBrowser();
@@ -79,7 +80,8 @@ for (const p of ["/", "/bills/2025/", "/legislators/", "/money/", "/calendar/"])
 // embed cards are the one path other sites may frame; Firebase must serve
 // their override in place of the sitewide policy, not alongside it
 {
-  const index = await (await fetch(`${BASE}/legislators/`)).text();
+  // Use the same browser and network settings as the rest of the live checks.
+  const index = await (await page.goto(`${BASE}/legislators/`, { waitUntil: "domcontentloaded" })).text();
   // the index also links /legislators/compare/, which has no embed card
   const slug = index.match(/href="\/legislators\/(?!compare\/)([^/"]+)\/"/)?.[1];
   const embed = `/embed/legislators/${slug}/`;
@@ -100,13 +102,7 @@ if (
     // Source: https://www.westalliswi.gov/page/city-facilities-and-hours
     await page.type("#addr", "7525 W Greenfield Ave, West Allis, WI");
     await page.click("#addr-form button[type=submit]");
-    await page.waitForFunction(
-      // terminal states only: "Loading your districts" also contains
-      // "district", and matching it read the verdict before the Census
-      // round trip had happened at all
-      () => /Found:|didn't|Couldn't|doesn't/i.test(document.getElementById("status")?.textContent ?? ""),
-      { timeout: 30000 },
-    ).catch(() => {});
+    await waitForAddressResult(page).catch((error) => pageErrors.push(error.message));
     console.log(
       "    geocoder said:",
       (await page.$eval("#status", (el) => el.textContent.trim())).slice(0, 90),

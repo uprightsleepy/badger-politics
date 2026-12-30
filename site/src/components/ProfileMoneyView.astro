@@ -47,7 +47,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 
     {money.byType.length > 0 && (
       <div class="flex flex-col gap-3">
-        <h3 class="t-question">Where it came from</h3>
+        <h3 class="t-question">Where It Came From</h3>
         <MoneyMix
           parts={byType.map((t) => ({ label: TYPE_LABELS[t.type] ?? t.type, amount: t.total, tone: rank(t.type) - 1 }))}
           total={money.total}
@@ -59,7 +59,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
     <div class="grid gap-8 lg:grid-cols-2 lg:gap-x-12">
       {money.committees.length > 0 && (
         <div class="min-w-0">
-          <h3 class="t-question">Committees that gave the most</h3>
+          <h3 class="t-question">Committees That Gave the Most</h3>
           <p class="mt-1 text-small text-granite">PACs, party and other political committees.</p>
           <div class="mt-3">
             <MoneyRows
@@ -74,7 +74,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       )}
       {money.individuals.length > 0 && (
         <div class="min-w-0">
-          <h3 class="t-question">Individuals who gave the most</h3>
+          <h3 class="t-question">Individuals Who Gave the Most</h3>
           <p class="mt-1 text-small text-granite">In this period, grouped by the donor's identity in the filings.</p>
           <div class="mt-3">
             <MoneyRows
@@ -86,7 +86,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       )}
       {money.occupations.length > 0 && (
         <div class="min-w-0">
-          <h3 class="t-question">What individual donors do for a living</h3>
+          <h3 class="t-question">What Individual Donors Do for a Living</h3>
           <p class="mt-1 text-small text-granite">
             As donors reported it. Individuals gave {fmtMoney(money.individualTotal)} in all.
           </p>

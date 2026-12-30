@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 /** What the governor did with the bills the Legislature passed this
  * session: signed, vetoed, still waiting, and every override roll call,
  * straight from the official bill statuses. */
@@ -38,12 +39,12 @@ const runnerUp = gov?.lastElection?.runnerUp;
 ---
 
 <Base
-  title="Governor's decisions"
+  title="Governor's Decisions"
   description="Wisconsin bills awaiting the governor's signature, signed into law, vetoed, and veto-override votes, straight from official bill histories."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">Governor's decisions</h1>
+    <h1 class="t-display">Governor's Decisions</h1>
     <p class="sm:text-lead">
       {reached > 0 ? (
         <>
@@ -85,7 +86,7 @@ const runnerUp = gov?.lastElection?.runnerUp;
 
   {desk.awaiting.length > 0 && (
     <section class="mt-12 max-w-[60rem]" aria-labelledby="awaiting-heading">
-      <h2 id="awaiting-heading" class="t-section">Waiting for the governor: {desk.awaiting.length.toLocaleString()}</h2>
+      <h2 id="awaiting-heading" class="t-section">Waiting for the Governor: {desk.awaiting.length.toLocaleString()}</h2>
       <p class="mt-2 text-small text-granite">Passed both chambers, and not yet signed or vetoed. Newest first.</p>
       <div class="mt-3">
         <MoreRows rest={Math.max(0, desk.awaiting.length - SHOWN)} label="bills waiting for the governor">
@@ -103,7 +104,7 @@ const runnerUp = gov?.lastElection?.runnerUp;
   )}
 
   <section class="mt-12 max-w-[60rem]" aria-labelledby="overrides-heading">
-    <h2 id="overrides-heading" class="t-section">Votes to override a veto: {desk.overrides.length.toLocaleString()}</h2>
+    <h2 id="overrides-heading" class="t-section">Votes to Override a Veto: {desk.overrides.length.toLocaleString()}</h2>
     <p class="mt-2 max-w-[47.5rem] text-small text-granite">
       Overriding a veto takes a two-thirds vote in each chamber. The motion is the journal's own wording,
       and each vote links to its roll call.
@@ -137,7 +138,7 @@ const runnerUp = gov?.lastElection?.runnerUp;
     { id: "enacted", label: "Signed into law", rows: enacted, note: "By the date the governor signed, newest first. Each act's number is on its page and in the list of new laws." },
   ].map((s) => (
     <section class="mt-12 max-w-[60rem]" aria-labelledby={`${s.id}-heading`}>
-      <h2 id={`${s.id}-heading`} class="t-section">{s.label}: {s.rows.length.toLocaleString()}</h2>
+      <h2 id={`${s.id}-heading`} class="t-section">{titleCase(s.label)}: {s.rows.length.toLocaleString()}</h2>
       <p class="mt-2 text-small text-granite">{s.note}</p>
       {s.rows.length === 0 ? (
         <p class="mt-3">None yet this session.</p>

@@ -35,14 +35,14 @@ const facets = [
 ---
 
 <Base
-  title="Outside spending on Wisconsin candidates"
+  title="Outside Spending on Wisconsin Candidates"
   description="Every independent-expenditure filing in Wisconsin, one record at a time, with the Ethics Commission's transaction IDs and links to the reports they were filed on."
   breadcrumbs={[{ name: "Money", url: "/money/" }]}
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <a href="/money/" class="self-start text-small underline">Campaign money</a>
-    <h1 class="t-display">Outside spending, filing by filing</h1>
+    <a href="/money/" class="self-start text-small underline">Campaign Money</a>
+    <h1 class="t-display">Outside Spending, Filing by Filing</h1>
     <p class="sm:text-lead">
       Groups other than a candidate's own committee can spend any amount on ads about that candidate,
       as long as they don't coordinate with the campaign. Here is every such filing we have, exactly as
@@ -61,7 +61,7 @@ const facets = [
       wide
       id="filing-filter"
       statusId="filing-filter-status"
-      label="Find a filing"
+      label="Find a Filing"
       placeholder="A group, candidate or vendor"
       facetAttr="stance"
       facetLabel="Show filings that are"
@@ -69,34 +69,51 @@ const facets = [
     />
   </div>
 
-  <ul class="mt-3 max-w-[60rem] border-b border-rule" role="list">
+  <div class="filing-grid filing-head mt-3 max-w-[60rem] border-b border-rule pb-3 text-small font-bold" aria-hidden="true">
+    <span>Spending Group</span><span>Campaign Named</span><span>Paid To</span><span class="text-right">Reported Amount</span>
+  </div>
+  <ul class="max-w-[60rem] border-b border-rule" role="list">
     {filings.map((t) => (
       <li
         data-filing-row
+        data-filing-id={t.id}
         data-text={`${t.filer_name ?? ""} ${t.related_name ?? ""} ${t.purpose ?? ""} ${t.other_name ?? ""} ${t.related_office ?? ""} ${t.related_district ?? ""} ${t.id}`.toLowerCase()}
         data-stance={t.stance.toLowerCase()}
-        class="flex flex-col gap-1.5 border-t border-rule py-3"
+        class="block border-t border-rule py-5 first:border-t-0"
       >
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-            <a href={officialUrl(t.filer_entity_id)} class="font-bold underline">{t.filer_name ?? "Committee not named"}</a>{t.filer_type && <span class="text-small text-granite">, {t.filer_type}</span>}
-          </span>
-          <span class="shrink-0 font-display font-bold tabular-nums">{fmtMoney(t.amount)}</span>
+        <dl class="filing-grid">
+          <div class="min-w-0 [overflow-wrap:anywhere]">
+            <dt class="text-fine text-granite lg:sr-only">Spending Group</dt>
+            <dd>
+              <a href={officialUrl(t.filer_entity_id)} class="font-bold underline">{t.filer_name ?? "Committee not named"}</a>
+              {t.filer_type && <span class="mt-1 block text-small text-granite">{t.filer_type}</span>}
+            </dd>
+          </div>
+          <div class="filing-detail min-w-0 [overflow-wrap:anywhere]">
+            <dt class="text-fine text-granite lg:sr-only">Campaign Named</dt>
+            <dd class="flex flex-col items-start gap-1.5">
+              <StanceChip stance={t.stance} />
+              <span class="font-bold">{t.related_name}</span>
+              {(t.related_office || t.related_district) && <span class="text-small text-granite">{[t.related_office, t.related_district].filter(Boolean).join(" ")}</span>}
+            </dd>
+          </div>
+          <div class="filing-detail min-w-0 [overflow-wrap:anywhere]">
+            <dt class="text-fine text-granite lg:sr-only">Paid To</dt>
+            <dd>
+              <span>{t.other_name ?? "Not named in filing"}</span>
+              {t.other_name && t.purpose && <span class="mt-1 block text-small text-granite">For {t.purpose.toLowerCase()}</span>}
+            </dd>
+          </div>
+          <div class="filing-amount">
+            <dt class="text-fine text-granite lg:sr-only">Reported Amount</dt>
+            <dd data-filing-amount class="whitespace-nowrap font-display text-[1.375rem] font-bold tabular-nums sm:text-[1.5rem]">{fmtMoney(t.amount)}</dd>
+          </div>
+        </dl>
+        <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-small text-granite">
+          <time datetime={t.date}>{fmtDate(t.date)}</time>
+          <span>Transaction ID <span class="tabular-nums">{t.id}</span></span>
+          {t.report_id != null && <span class="basis-full">Filed on <a href={`https://campaignfinance.wi.gov/browse-data/report/${t.report_id}`} class="underline">{t.report_name ?? "the filed report"}</a></span>}
         </div>
-        <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <StanceChip stance={t.stance} />
-          <span class="min-w-0">
-            {t.related_name}
-            {(t.related_office || t.related_district) && (
-              <span class="text-small text-granite"> ({[t.related_office, t.related_district].filter(Boolean).join(" ")})</span>
-            )}
-          </span>
-        </p>
-        <p class="text-small text-granite">
-          {fmtDate(t.date)}.
-          {t.other_name && <> Paid to {t.other_name}{t.purpose ? ` for ${t.purpose.toLowerCase()}` : ""}.</>}
-          {" "}Transaction ID <span class="tabular-nums">{t.id}</span>{t.report_id != null && <>, on <a href={`https://campaignfinance.wi.gov/browse-data/report/${t.report_id}`} class="underline">{t.report_name ?? "the filed report"}</a></>}.
-        </p>
       </li>
     ))}
   </ul>
@@ -104,7 +121,7 @@ const facets = [
 
   {conduits.length > 0 && (
     <section class="mt-12 max-w-[60rem]" aria-labelledby="conduits-heading">
-      <h2 id="conduits-heading" class="t-section">Money passed through conduits</h2>
+      <h2 id="conduits-heading" class="t-section">Money Passed Through Conduits</h2>
       <p class="mt-2 max-w-[47.5rem] text-small text-granite">
         A conduit collects money that individuals have set aside for a candidate and passes it on. The
         conduit files the transaction, but the money isn't its own: the individuals chose who gets it.
@@ -112,12 +129,12 @@ const facets = [
       </p>
       <ul class="mt-3 border-b border-rule" role="list">
         {conduits.map((c) => (
-          <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-rule py-2.5">
-            <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              <span class="font-bold">{c.conduit}</span> to {c.recipient}
-              <span class="block text-small text-granite">{c.n.toLocaleString()} {c.n === 1 ? "gift" : "gifts"}</span>
-            </span>
-            <span class="shrink-0 font-display font-bold tabular-nums">{fmtMoney(c.total)}</span>
+          <li data-conduit-row class="border-t border-rule py-4">
+            <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-6">
+              <div class="min-w-0 [overflow-wrap:anywhere]"><dt class="text-fine text-granite">Conduit</dt><dd class="font-bold">{c.conduit}</dd></div>
+              <div class="min-w-0 [overflow-wrap:anywhere]"><dt class="text-fine text-granite">Recipient</dt><dd>{c.recipient}</dd></div>
+              <div class="lg:text-right"><dt class="text-fine text-granite">Passed Through</dt><dd><span data-conduit-amount class="whitespace-nowrap font-display text-[1.375rem] font-bold tabular-nums">{fmtMoney(c.total)}</span><span class="block text-small text-granite">{c.n.toLocaleString()} {c.n === 1 ? "gift" : "gifts"}</span></dd></div>
+            </dl>
           </li>
         ))}
       </ul>
@@ -143,3 +160,15 @@ const facets = [
     });
   </script>
 </Base>
+
+<style>
+  .filing-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 1.5rem; }
+  .filing-detail { grid-column: 1 / -1; }
+  .filing-amount { grid-column: 2; grid-row: 1; text-align: right; }
+  .filing-head { display: none; }
+  @media (min-width: 64rem) {
+    .filing-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 8rem; }
+    .filing-detail, .filing-amount { grid-column: auto; grid-row: auto; }
+    .filing-head { display: grid; }
+  }
+</style>

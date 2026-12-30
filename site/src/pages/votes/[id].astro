@@ -1,4 +1,5 @@
 ---
+import { titleCase } from "../../lib/titleCase";
 /** One roll call on its own page: the bill it was on, how each party
  * voted in a sentence, the roll call with every member's vote, and the
  * bill's other roll calls. */
@@ -31,7 +32,7 @@ const title = shortTitle(bill.title);
 const motion = event.motion ?? "vote";
 const tally = event.yes_count != null ? `${event.yes_count}-${event.no_count ?? 0}` : "";
 const outcome = event.result === "pass" ? "Passed" : "Failed";
-const seoTitle = `${bill.identifier} roll call, ${fmtDate(event.date)}: ${clip(motion, 26)}`;
+const seoTitle = `${bill.identifier} Roll Call, ${fmtDate(event.date)}: ${clip(motion, 26)}`;
 const seoDescription = [
   `${chamberName(event.chamber)} roll call on ${bill.identifier}, ${fmtDate(event.date)}.`,
   `${motion}: ${outcome}${tally ? ` ${tally}` : ""}.`,
@@ -61,7 +62,7 @@ const result = (v: (typeof siblings)[number]) => {
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <a href={billHref} class="inline-flex min-h-11 items-center self-start text-small underline">{bill.identifier}</a>
-    <h1 class="t-display">Roll call on {identifierLong(bill.identifier)}</h1>
+    <h1 class="t-display">Roll Call on {titleCase(identifierLong(bill.identifier))}</h1>
     {title && <p class="sm:text-lead">{title}</p>}
     {split && <p>{partySplitSentence(split)}</p>}
   </header>
@@ -72,7 +73,7 @@ const result = (v: (typeof siblings)[number]) => {
 
   {siblings.length > 0 && (
     <section class="mt-10 max-w-[47.5rem]" aria-labelledby="others-heading" data-pagefind-ignore>
-      <h2 id="others-heading" class="t-section">Other roll calls on this bill</h2>
+      <h2 id="others-heading" class="t-section">Other Roll Calls on This Bill</h2>
       <ul class="mt-3 border-b border-rule" role="list">
         {siblings.map((v) => (
           <li class="flex flex-col border-t border-rule py-2 sm:flex-row sm:gap-5">

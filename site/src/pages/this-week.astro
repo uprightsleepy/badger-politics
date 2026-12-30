@@ -30,12 +30,12 @@ const SHOWN_ACTIONS = 3;
 ---
 
 <Base
-  title="This week at the Capitol"
+  title="This Week at the Capitol"
   description="Wisconsin Legislature committee hearings in the next seven days, scheduled floor sessions, and every bill that moved in the past week, in plain words."
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">This week at the Capitol</h1>
+    <h1 class="t-display">This Week at the Capitol</h1>
     <p class="sm:text-lead">
       Committee hearings coming up in the next seven days, whether the full Assembly and Senate are scheduled to
       meet, and the bills that moved in the past week.
@@ -51,7 +51,7 @@ const SHOWN_ACTIONS = 3;
   </header>
 
   <section class="mt-10" aria-labelledby="hearings-heading">
-    <h2 id="hearings-heading" class="t-section">Committee hearings, {long(today)} to {long(weekEnd)}</h2>
+    <h2 id="hearings-heading" class="t-section">Committee Hearings, {long(today)} to {long(weekEnd)}</h2>
     {hearings.length ? (
       <>
         <p class="mt-2 max-w-[47.5rem]">
@@ -71,7 +71,7 @@ const SHOWN_ACTIONS = 3;
   </section>
 
   <section class="mt-12 max-w-[47.5rem]" aria-labelledby="floor-heading">
-    <h2 id="floor-heading" class="t-section">Floor sessions</h2>
+    <h2 id="floor-heading" class="t-section">Floor Sessions</h2>
     <p class="mt-2">
       {floor.length ? (
         <>
@@ -92,7 +92,7 @@ const SHOWN_ACTIONS = 3;
   </section>
 
   <section class="mt-12 max-w-[47.5rem]" aria-labelledby="moved-heading">
-    <h2 id="moved-heading" class="t-section">Bills that moved, {fmtDate(weekAgo)} to {fmtDate(today)}</h2>
+    <h2 id="moved-heading" class="t-section">Bills That Moved, {fmtDate(weekAgo)} to {fmtDate(today)}</h2>
     {moved.size ? (
       <>
         <p class="mt-2">

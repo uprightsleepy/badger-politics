@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { launchBrowser } from "../lib/serve.mjs";
-import { gotoLayoutReady, waitForNoSearchResults } from "../lib/readiness.mjs";
+import { gotoLayoutReady, waitForAddressResult, waitForNoSearchResults } from "../lib/readiness.mjs";
 
 let server, browser, base;
 const html = (body) => `<!doctype html><html lang="en"><head><title>Harness fixture</title></head><body>${body}</body></html>`;
@@ -88,6 +88,22 @@ const withPage = async (t) => {
   return page;
 };
 
+test("address lookup waits for a new visible result and reports the page's failure", async (t) => {
+  const page = await withPage(t);
+  await page.setContent(html('<p id="status">Looking up address.</p><section id="result" class="hidden"></section>'));
+  const wait = () => waitForAddressResult(page, { timeout: 1500 });
+  await page.evaluate(() => {
+    setTimeout(() => { document.getElementById("status").textContent = "The Census geocoder didn't respond."; }, 80);
+  });
+  await assert.rejects(wait(), /Census geocoder didn't respond/);
+  await page.evaluate(() => {
+    document.getElementById("status").textContent = "Found: Assembly District 14, Senate District 5.";
+  });
+  await assert.rejects(waitForAddressResult(page, { timeout: 150 }), /timeout|Waiting failed/i);
+  await page.evaluate(() => document.getElementById("result").classList.remove("hidden"));
+  await wait();
+});
+
 test("readiness waits for styles and module initialization; overflow is still detectable", async (t) => {
   const page = await withPage(t);
   await page.setViewport({ width: 344, height: 900 });
@@ -168,7 +184,7 @@ test("no-results assertion rejects empty, stale, hidden, and junk-result states"
 });
 
 test("search rejects short prefix fallbacks but keeps genuine stems and exact words", async () => {
-  const source = await readFile(new URL("../../src/pages/index.astro", import.meta.url), "utf-8");
+  const source = await readFile(new URL("../../src/components/SiteSearch.astro", import.meta.url), "utf-8");
   const filterSource = source.slice(source.indexOf("const resultFilter ="), source.indexOf("// Recent searches"));
   const resultFilter = new Function(`${filterSource}; return resultFilter;`)();
   const makeResult = (id, excerpt) => ({ id, data: async () => ({ url: `/${id}/`, excerpt }) });

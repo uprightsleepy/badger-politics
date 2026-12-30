@@ -253,7 +253,9 @@ def sponsorships_by_person(conn: sqlite3.Connection, person_id: str) -> list[dic
 def election_for(conn: sqlite3.Connection, person_id: str) -> dict | None:
     row = conn.execute(
         f"SELECT cycle_year, office, district, on_ballot, is_incumbent, opponents_json"
-        f" FROM elections WHERE person_id = ? AND {EXPORTABLE}",
+        f" FROM elections WHERE person_id = ? AND {EXPORTABLE}"
+        " AND cycle_year >= COALESCE((SELECT CAST(value AS INTEGER) FROM meta"
+        " WHERE key='elections_cycle'),0) ORDER BY cycle_year LIMIT 1",
         (person_id,),
     ).fetchone()
     if row is None:
