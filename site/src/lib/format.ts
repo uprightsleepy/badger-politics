@@ -230,27 +230,24 @@ export const fmtMoneyShort = (v: number): string => {
 };
 
 /** Dollars to the cent, for figures reported to the cent. */
-export const fmtCents = (v: number): string =>
-  v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+const centsFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+export const fmtCents = (v: number): string => centsFormat.format(v);
 
 export { subjectDisplay, subjectSlug } from "./subjects.ts";
 
-export const monthYear = (iso: string): string =>
-  new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+
+export const monthYear = (iso: string): string => {
+  const date = new Date(iso + "T00:00:00Z");
+  return Number.isNaN(date.getTime()) ? "Invalid Date" : monthFormat.format(date);
+};
 
 export const fmtDate = (iso: string | null): string => {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return Number.isNaN(date.getTime()) ? "Invalid Date" : dateFormat.format(date);
 };
 
 // statutory compensation (s. 20.923); salary is identical for every member

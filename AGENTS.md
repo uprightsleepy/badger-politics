@@ -80,9 +80,11 @@ Run `npm run test:harness` from `site/` for readiness and timing regressions (`s
 
 History uses descriptive, sentence-style subjects without mandatory prefixes. Explain the behavior changed. Target `main`; include rationale, validation, related issues, and screenshots for visual changes. Code-owner approval and green CI are required.
 
+After completing and verifying authorized work, commit and push public-safe changes on the current branch by default unless the user says otherwise. Preserve other work; review staged files and scan for secrets before pushing. Do not force-push or merge without authorization. Confirm repository-level GitHub Actions remains disabled before and after a push. Run CI locally with `pipeline/run-docker.ps1 -Mode ci`; no GitHub-hosted jobs, runner registration, or schedule activation. Pushing code does not authorize a Hosting deployment.
+
 ## Data & Release Rules
 
-Preserve static serving, SQLite-only storage, verified attribution, and provenance filtering. Never weaken integrity gates. Keep secrets in ignored `.env` files. Never overlap scrapes or build during database imports. Releases use GitHub Actions; follow `docs/deploys.md`.
+Preserve static serving, SQLite-only storage, verified attribution, and provenance filtering. Never weaken integrity gates. Keep secrets in ignored `.env` files. Never overlap scrapes or build during database imports. GitHub Actions is disabled; use local Docker for CI and the explicitly authorized release process in `docs/deploys.md`.
 
 Keep total infrastructure costs below $10/month excluding domains; prefer $0–5 and improvements without added recurring charges. Estimate combined hosting, storage, ingestion and API costs before adding paid services, leaving headroom for usage spikes.
 

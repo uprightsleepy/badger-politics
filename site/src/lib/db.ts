@@ -617,14 +617,6 @@ const nameToId = once(() => {
 export const personIdByName = (name: string | null): string | null =>
   name ? (nameToId().get(name) ?? null) : null;
 
-export const recentlyActedBills = (sessionIds: string[], limit = 8) =>
-  prep(
-      `SELECT * FROM bills WHERE session_id IN (${sessionIds.map(() => "?").join(",")})
-       AND classification = 'bill'
-       ORDER BY latest_action_date DESC LIMIT ?`,
-    )
-    .all(...sessionIds, limit) as Bill[];
-
 /** Every recorded action from `from` through `to`, newest first, on the
  * built sessions' bills; the bill's source rides along so a LegiScan row
  * is credited (lib/legiscan). */
@@ -1180,6 +1172,12 @@ const WINDOWED = `(
   SELECT c.* FROM contributions c
   WHERE (@inOffice = 0 OR ${IN_TERM}) AND c.date >= @start AND c.date <= @end
 ) c`;
+// Overview and donor reach describe today's legislators; individual profiles
+// and donor URL eligibility retain former members' complete receipt history.
+const SITTING_WINDOWED = `(
+  SELECT c.* FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+  WHERE p.current_role IN ('Representative', 'Senator')
+) c`;
 const NO_BOUNDS = { start: OPEN_START, end: OPEN_END, inOffice: 1 };
 
 const windowedAll = <T>(sql: string, extra: Record<string, unknown> = {}): T[] =>
@@ -1254,20 +1252,20 @@ interface CommitteeAgg {
 }
 // one committee aggregate serves the dollar ranking, the breadth
 // ranking, and the donor pages; callers sort and slice
-const COMMITTEE_AGG = `
+const committeeAggregation = (receipts: string) => `
   SELECT c.from_entity_id AS entityId, MAX(c.from_name) AS name,
          SUM(c.amount) AS total, COUNT(*) AS n,
          COUNT(DISTINCT c.person_id) AS recipients,
          MIN(c.date) AS first, MAX(c.date) AS last
-  FROM ${WINDOWED}
+  FROM ${receipts}
   WHERE c.from_type = 'Registrant' AND c.from_entity_id IS NOT NULL
   GROUP BY c.from_entity_id`;
 
-const partyTotals = (where: string, extra: Record<string, unknown> = {}) =>
+const partyTotals = (extra: Record<string, unknown> = {}) =>
   windowedAll<{ party: string | null; total: number; legislators: number }>(
     `SELECT p.party, COALESCE(SUM(c.amount), 0) AS total,
             COUNT(DISTINCT c.person_id) AS legislators
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id ${where}
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      GROUP BY p.party ORDER BY total DESC`,
     extra,
   );
@@ -1304,7 +1302,7 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
             COALESCE(SUM(CASE WHEN c.from_type = 'Individual' THEN amount ELSE 0 END), 0) AS individualTotal,
             COALESCE(SUM(CASE WHEN c.from_type = 'Individual' AND amount < 200 THEN amount ELSE 0 END), 0) AS smallDollarTotal,
             COALESCE(SUM(CASE WHEN c.from_type = 'Registrant' THEN amount ELSE 0 END), 0) AS committeeTotal
-     FROM ${WINDOWED}`,
+     FROM ${SITTING_WINDOWED}`,
     bounds,
   );
   const agg = committeeAggFor(bounds);
@@ -1318,13 +1316,13 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
   }>(
     `SELECT c.person_id AS id, p.name, p.party, p.chamber, p.district,
             SUM(c.amount) AS total, COUNT(*) AS n
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      GROUP BY c.person_id ORDER BY total DESC LIMIT 20`,
     bounds,
   );
   const topOccupations = windowedAll<{ occupation: string; total: number; n: number }>(
     `SELECT c.occupation AS occupation, SUM(c.amount) AS total, COUNT(*) AS n
-     FROM ${WINDOWED}
+     FROM ${SITTING_WINDOWED}
      WHERE c.from_type = 'Individual'
      AND c.occupation IS NOT NULL AND TRIM(c.occupation) != ''
      GROUP BY LOWER(TRIM(c.occupation)) ORDER BY total DESC LIMIT 10`,
@@ -1334,21 +1332,22 @@ export const moneyOverview = (bounds: MoneyBounds = {}) => {
   return {
     ...summary, ...coverage(),
     topCommittees, widestCommittees, topLegislators,
-    byParty: partyTotals("", bounds), topOccupations,
+    byParty: partyTotals(bounds), topOccupations,
   };
 };
 
 // Share each period's donor aggregation across the overview and donor pages.
 const committeeAgg = memoBy((key: string) =>
-  windowedAll<CommitteeAgg>(COMMITTEE_AGG, JSON.parse(key)),
+  windowedAll<CommitteeAgg>(committeeAggregation(SITTING_WINDOWED), JSON.parse(key)),
 );
 const committeeAggFor = (bounds: MoneyBounds = {}) =>
   committeeAgg(JSON.stringify({ ...NO_BOUNDS, ...bounds }));
 
 /** Include full-history donors at $1,000 and retain existing donor URLs. */
 export const donorCommittees = once(() => {
-  const retained = new Set(committeeAggFor().filter((c) => c.total >= 1000).map((c) => c.entityId));
-  return committeeAggFor({ inOffice: 0 })
+  const allRecipients = committeeAggregation(WINDOWED);
+  const retained = new Set(windowedAll<CommitteeAgg>(allRecipients).filter((c) => c.total >= 1000).map((c) => c.entityId));
+  return windowedAll<CommitteeAgg>(allRecipients, { inOffice: 0 })
     .filter((c) => c.total >= 1000 || retained.has(c.entityId))
     .sort((a, b) => b.total - a.total);
 });
@@ -1371,7 +1370,7 @@ const donorDetails = memoBy((key: string) => {
     `SELECT c.from_entity_id AS entityId, c.person_id AS id, p.name, p.party, p.chamber, p.district,
             SUM(c.amount) AS total, COUNT(*) AS n,
             MIN(c.date) AS first, MAX(c.date) AS last
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      WHERE c.from_entity_id IS NOT NULL AND c.from_type = 'Registrant'
      GROUP BY c.from_entity_id, c.person_id ORDER BY total DESC`,
     bounds,
@@ -1381,7 +1380,7 @@ const donorDetails = memoBy((key: string) => {
   }>(
     `SELECT c.from_entity_id AS entityId, p.party, SUM(c.amount) AS total,
             COUNT(DISTINCT c.person_id) AS legislators
-     FROM ${WINDOWED} JOIN people p ON p.id = c.person_id
+     FROM ${SITTING_WINDOWED} JOIN people p ON p.id = c.person_id
      WHERE c.from_entity_id IS NOT NULL AND c.from_type = 'Registrant'
      GROUP BY c.from_entity_id, p.party ORDER BY total DESC`,
     bounds,

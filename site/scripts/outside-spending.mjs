@@ -79,6 +79,40 @@ try {
     }
   }
   await page.evaluate(()=>document.documentElement.style.fontSize='100%');
+  // Exercise distant rows and keyboard focus destinations after viewport changes.
+  const checkScrolledFiling=async(index)=>{
+    const selector=`[data-filing-id="${filings[index].id}"]`;
+    // Avoid racing the site's smooth-scroll animation in this visibility assertion.
+    await page.$eval(`${selector} [data-filing-amount]`,el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.waitForFunction(sel=>{
+      const el=document.querySelector(sel), amount=el.querySelector('[data-filing-amount]');
+      const box=amount.getBoundingClientRect();
+      return box.height>0&&box.bottom>0&&box.top<innerHeight;
+    },{timeout:5000},selector);
+    assert.equal(await page.$eval(`${selector} [data-filing-amount]`,el=>el.innerText.trim()),dollar(filings[index].amount));
+    await page.focus(`${selector} a`);
+    const nextLink=await page.evaluateHandle(()=>{
+      const links=[...document.querySelectorAll('a[href]')];
+      return links.slice(links.indexOf(document.activeElement)+1).find(el=>el.getClientRects().length>0);
+    });
+    assert.ok(nextLink.asElement(),"a filing has a following keyboard destination");
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(expected=>document.activeElement===expected,nextLink),"Tab advances to the next link, including after a single-link filing");
+    await nextLink.dispose();
+    assert.ok(await page.evaluate(()=>Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth<=1));
+  };
+  for(const width of [320,390,768,1280]) {
+    await page.setViewport({width,height:1000});
+    for(const index of [0,Math.floor(filings.length/2),filings.length-1]) await checkScrolledFiling(index);
+  }
+  // A report link is optional. The filing remains navigable when it is absent.
+  const optionalReport=await page.$(`[data-filing-id="${filings[0].id}"] a[href*="/browse-data/report/"]`);
+  if(optionalReport) {
+    const markup=await optionalReport.evaluate(el=>{const saved=el.outerHTML;el.remove();return saved;});
+    await checkScrolledFiling(0);
+    await page.$eval(`[data-filing-id="${filings[0].id}"] span.basis-full`,(el,html)=>el.insertAdjacentHTML('beforeend',html),markup);
+  }
+  await page.evaluate(()=>window.scrollTo(0,0));
   // Audit the visible financial fields and controls without thousands of identical offscreen rows.
   await page.evaluate(()=>document.querySelectorAll('[data-filing-row]').forEach((el,i)=>{if(i>3)el.hidden=true;}));
   await page.evaluate(axe);
@@ -87,6 +121,7 @@ try {
   await page.setJavaScriptEnabled(false);
   await page.goto(base+'/money/independent/',{waitUntil:'load'});
   assert.equal(await page.$$eval('[data-filing-row]',els=>els.length),filings.length,"all records exist without JavaScript");
+  await checkScrolledFiling(filings.length-1);
   assert.deepEqual(errors,[]);
   console.log(`Outside spending: ${filings.length} filings and ${conduits.length} conduit flows match SQLite; provenance, filters, no-JS completeness, four widths, enlarged amounts and accessibility passed.`);
 } finally {await browser.close();server?.close();db.close();}

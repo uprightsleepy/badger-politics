@@ -14,19 +14,19 @@ export function getStaticPaths() {
       .filter((m) => m.vote_count > 0)
       .flatMap((m) => {
         const pages = pageCount(m.vote_count);
+        const yearPages = yearPageStarts(localMemberVoteYears(body.tenant, m.person_id));
         return Array.from({ length: pages }, (_, i) => ({
           params: { body: body.slug, member: m.slug, page: String(i + 1) },
-          props: { body, member: m, page: i + 1, pages, total: m.vote_count },
+          props: { body, member: m, page: i + 1, pages, total: m.vote_count, yearPages },
         }));
       }),
   );
 }
 
-const { body, member, page, pages, total } = Astro.props;
+const { body, member, page, pages, total, yearPages } = Astro.props;
 const rows = localMemberVotes(body.tenant, member.person_id, PER_PAGE, (page - 1) * PER_PAGE);
 const base = `/local/${body.slug}/${member.slug}`;
 const { first, last } = pageBounds(page, total);
-const yearPages = yearPageStarts(localMemberVoteYears(body.tenant, member.person_id));
 ---
 
 <Base

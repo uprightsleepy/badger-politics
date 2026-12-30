@@ -10,7 +10,7 @@ function fixture(t) {
   const conn = new Database(":memory:");
   t.after(() => conn.close());
   conn.exec(schema);
-  const people = conn.prepare("INSERT INTO people (id, name) VALUES (?, ?)");
+  const people = conn.prepare("INSERT INTO people (id, name, current_role) VALUES (?, ?, 'Representative')");
   for (const id of ["member", "other", "unlinked", "outside", "no-terms"]) people.run(id, id);
   const term = conn.prepare("INSERT INTO person_terms (person_id, chamber, start, end) VALUES (?, 'lower', ?, ?)");
   term.run("member", "2025-01-01", "2025-06-30");
@@ -127,7 +127,7 @@ test("overview totals retain refunds, the small-dollar boundary, unknown sources
   const conn = new Database(":memory:");
   t.after(() => conn.close());
   conn.exec(schema);
-  conn.exec(`INSERT INTO people (id, name) VALUES ('member', 'Member');
+  conn.exec(`INSERT INTO people (id, name, current_role) VALUES ('member', 'Member', 'Representative');
     INSERT INTO contributions (person_id, committee_entity_id, date, amount, from_type) VALUES
     ('member', 99, '2025-01-01', 199.99, 'Individual'),
     ('member', 99, '2025-01-01', 200, 'Individual'),

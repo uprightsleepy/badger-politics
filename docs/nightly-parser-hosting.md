@@ -1,5 +1,11 @@
 # Nightly parser hosting and operations
 
+Current operating mode: repository-level GitHub Actions is disabled, including
+manual dispatch and schedules. Use the local Docker runner described below;
+keep existing checkpoints private and intact. Cloud workflow instructions are
+inactive reference material. Pushing verified code does not authorize running
+cloud jobs or deploying; see [deploys](deploys.md) for the local release rules.
+
 Implementation dated 2026-09-07. The workflow and resumable parser are
 implemented, and the GCP IAM/storage plan has been applied. Scheduled
 collection is disabled unless the repository variable

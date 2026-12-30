@@ -61,14 +61,14 @@ every run ([pipeline/run.sh](pipeline/run.sh)). The served site is fully
 static: no servers, no functions, no runtime LLM calls. Target
 infrastructure cost is about $2 a month plus domains.
 
-Releases run in GitHub Actions, never from a laptop: a push to `main`
-rehearses on dev, and production is a deliberate promotion
-(`workflow_dispatch`). CI builds from the newest database snapshot in a
-private bucket and runs every gate before publishing. See
-[docs/deploys.md](docs/deploys.md). The nightly parser uses sequential,
-resumable GitHub Actions jobs and private GCS checkpoints. Scheduled runs
-require a seeded archive and `NIGHTLY_PARSER_ENABLED=true`; see the
-[parser runbook](docs/nightly-parser-hosting.md).
+GitHub Actions is disabled at the repository level. CI and recovery run
+locally in Docker (`pipeline/run-docker.ps1 -Mode ci`); pushing code does
+not start cloud jobs or publish the site. Hosting releases require explicit
+authorization, every validation gate, and verified dev before identical
+artifacts reach production. See [docs/deploys.md](docs/deploys.md).
+The cloud workflows remain inactive reference implementations. Local
+nightly inputs and resumable checkpoints stay private; schedules remain
+disabled. See the [parser runbook](docs/nightly-parser-hosting.md).
 
 ## Data sources
 
@@ -83,7 +83,7 @@ require a seeded archive and `NIGHTLY_PARSER_ENABLED=true`; see the
 | Candidates and election results (legislature, statewide offices, U.S. House) | Wisconsin Elections Commission | before the primary, the ballot-access report, every row accounted for against each office's printed subtotal; after it, each party's nominee from the certified primary canvass under Wis. Stat. 8.16 plus the independents the Commission approved, with anything the records cannot settle shown as open (rulings with an official basis in `importer/wec_rulings.json`); certified ward-by-ward canvasses for results |
 | Statewide ballot questions | Commission referendum notice; docs.legis enrolled resolutions | each question kept only when its enrolled resolution states it for that election, names a first consideration whose history agrees, and carries the constitution text word for word as the preceding Legislature approved it (`importer/import_amendments.py`) |
 | District boundaries | LTSB 2024 official files | bundled GeoJSON; the Census geocoder is used for address-to-point only |
-| Campaign finance | CFIS tRPC API (campaignfinance.wi.gov) | legislator receipts in monthly windows since 2008-01 through a verified committee map; every other filer's money since 2025-01, including independent expenditures with their report IDs; the newest two months are re-read nightly and older months on a rotating audit |
+| Campaign finance | CFIS tRPC API (campaignfinance.wi.gov) | legislator receipts in monthly windows since 2008-01 through a verified committee map; every other filer's money since 2025-01, including independent expenditures with their report IDs; collection runs re-read the newest two months and audit older months on a rotating basis; automatic nightly runs are paused |
 | Lobbying registrations | Withheld | Collection removed; archived data is excluded from public pages and exports pending an approved source |
 | Federal roll calls | senate.gov LIS XML, clerk.house.gov EVS XML, unitedstates/congress-legislators roster | per-vote files mirrored once and cached forever; positions keyed by each chamber's own member id |
 | Council votes and attendance | Legistar Web API (`milwaukee`, `madison`, `cityofappleton`, `waukesha`, `westalliswi`); each meeting's InSite page for item links | one shared collector/importer; meetings cached once minutes are settled (`Approved` for Madison, `Final` otherwise); votes retain each tenant's person IDs and original labels |
@@ -224,8 +224,9 @@ vetoes and outside-spending filings (more than 20,600), iCal calendars for every
 hearing and for election days (845), per-session CSVs, and a
 provenance-filtered SQLite snapshot. See [/data/](https://badgerpolitics.org/data/).
 
-The bulk files are published to GitHub Releases by each production deploy
-(never served from the site origin), always at the same addresses:
+Bulk files are published separately to GitHub Releases (never served from
+the site origin). Local Hosting releases leave them unchanged. These addresses
+lead to the latest published export, which may be older than the site:
 
 - `https://github.com/uprightsleepy/badger-politics/releases/latest/download/badger-politics-csv.zip`
 - `https://github.com/uprightsleepy/badger-politics/releases/latest/download/wi-filtered.sqlite.gz`

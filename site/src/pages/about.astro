@@ -78,7 +78,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
 
         <h3 id="bills" class="t-question">Bills, Votes and Hearings</h3>
         <p>
-          Read nightly from the Legislature's own site,
+          Collected from the Legislature's own site,
           {" "}<a href="https://docs.legis.wisconsin.gov" class="underline [overflow-wrap:anywhere]">docs.legis.wisconsin.gov</a>, using the
           open-source <a href="https://github.com/openstates/openstates-scrapers" class="underline">Open States scrapers</a>,
           with our fixes contributed back. Coverage runs from the 2009 session to today. A few older sessions
@@ -87,7 +87,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
         <ul class={LIST}>
           <li>
             Every vote is matched against a roster of who actually served that session. If a name on a roll
-            call could mean two people, the nightly build stops and a person resolves it. We never guess.
+            call could mean two people, the build stops and a person resolves it. We never guess.
           </li>
           <li>
             Some official roll calls give only a count of members who didn't vote, without their names. We
@@ -218,16 +218,16 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
         <ul class={LIST}>
           <li>
             <strong>Integrity checks gate every update.</strong> If any check fails, the site simply isn't
-            updated that night. Checks are never loosened to make a run pass.
+            updated by that run. Checks are never loosened to make a run pass.
           </li>
           <li>
             <strong>Counts are reconciled against the source.</strong> Every month of campaign finance
             records must match the state system's own record count exactly before it's accepted.
           </li>
           <li>
-            <strong>History is checked again every night.</strong> Committees can amend old filings, so a
-            rotating sample of past months is fetched again each night and refreshed if the official record
-            changed.
+            <strong>Collection runs recheck history.</strong> Committees can amend old filings, so a
+            rotating sample of past months is fetched again during collection runs. Historical changes
+            must pass review and integrity checks before they are accepted. Automatic nightly runs are currently paused.
           </li>
           <li>
             <strong>An independent source checks our math.</strong> We compare each lawmaker's totals

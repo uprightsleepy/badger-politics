@@ -17,19 +17,20 @@ const cards = '[data-money-period="2026"]:not([hidden]) [data-campaign]';
 const checkComparisonBars = async period => {
   const scope = `[data-money-period="${period}"][data-money-scope="all"]:not([hidden])`;
   const dates = [`${Number(period)-1}-01-01`,`${period}-12-31`];
+  const sittingRecipient = "person_id IN (SELECT id FROM people WHERE current_role IN ('Representative','Senator'))";
   const committeeTotals = `SELECT SUM(amount) AS total, COUNT(DISTINCT person_id) AS recipients
-    FROM contributions WHERE date BETWEEN ? AND ? AND from_type='Registrant'
+    FROM contributions WHERE date BETWEEN ? AND ? AND ${sittingRecipient} AND from_type='Registrant'
     AND from_entity_id IS NOT NULL GROUP BY from_entity_id`;
   const expected = {
     'top-cmte':db.prepare(`${committeeTotals} ORDER BY total DESC LIMIT 20`).all(...dates),
     'top-leg':db.prepare(`SELECT SUM(c.amount) AS total FROM contributions c JOIN people p ON p.id=c.person_id
-      WHERE c.date BETWEEN ? AND ? GROUP BY c.person_id ORDER BY total DESC LIMIT 20`).all(...dates),
+      WHERE c.date BETWEEN ? AND ? AND ${sittingRecipient} GROUP BY c.person_id ORDER BY total DESC LIMIT 20`).all(...dates),
     reach:db.prepare(`${committeeTotals} ORDER BY recipients DESC, total DESC LIMIT 20`).all(...dates),
-    occ:db.prepare(`SELECT SUM(amount) AS total FROM contributions WHERE date BETWEEN ? AND ?
+    occ:db.prepare(`SELECT SUM(amount) AS total FROM contributions WHERE date BETWEEN ? AND ? AND ${sittingRecipient}
       AND from_type='Individual' AND occupation IS NOT NULL AND TRIM(occupation)!=''
       GROUP BY LOWER(TRIM(occupation)) ORDER BY total DESC LIMIT 10`).all(...dates),
     party:db.prepare(`SELECT SUM(c.amount) AS total FROM contributions c JOIN people p ON p.id=c.person_id
-      WHERE c.date BETWEEN ? AND ? GROUP BY p.party ORDER BY p.party IS NULL, p.party`).all(...dates),
+      WHERE c.date BETWEEN ? AND ? AND ${sittingRecipient} GROUP BY p.party ORDER BY p.party IS NULL, p.party`).all(...dates),
   };
   const sitting = db.prepare("SELECT COUNT(*) AS n FROM people WHERE current_role IN ('Representative','Senator')").get().n;
   const lists = await page.$$eval(`${scope} section:not([aria-labelledby^="mix-"])`, sections => sections.flatMap(section => {
@@ -62,7 +63,7 @@ const checkComparisonBars = async period => {
   const totals = db.prepare(`SELECT SUM(amount) total,
     SUM(CASE WHEN from_type='Individual' THEN amount ELSE 0 END) individuals,
     SUM(CASE WHEN from_type='Registrant' THEN amount ELSE 0 END) committees
-    FROM contributions WHERE date BETWEEN ? AND ?`).get(`${Number(period)-1}-01-01`,`${period}-12-31`);
+    FROM contributions WHERE date BETWEEN ? AND ? AND ${sittingRecipient}`).get(`${Number(period)-1}-01-01`,`${period}-12-31`);
   const shares = [totals.individuals,totals.committees,totals.total-totals.individuals-totals.committees].filter(v=>v!==0);
   const widths = await page.$$eval(`${scope} [data-money-slice]`, els=>els.map(el=>parseFloat(el.getAttribute('stroke-dasharray'))));
   assert.equal(widths.length,shares.length);

@@ -18,10 +18,11 @@ export interface RowStory {
   hearing: boolean;
 }
 
-const byId = new Map<string, RowStory>();
+const byId = once(() => new Map<string, RowStory>());
 /** Keyed by bill id: each list query hands back fresh row objects. */
 export const rowStory = (bill: Bill): RowStory => {
-  const hit = byId.get(bill.id);
+  const cache = byId();
+  const hit = cache.get(bill.id);
   if (hit) return hit;
   const s = tellStory(bill, actionsFor(bill.id), asOf());
   const row: RowStory = {
@@ -31,7 +32,7 @@ export const rowStory = (bill: Bill): RowStory => {
     here: s.stops.find((x) => x.state === "here")?.key ?? s.stops[s.stops.length - 1].key,
     hearing: s.progress.hearing != null,
   };
-  byId.set(bill.id, row);
+  cache.set(bill.id, row);
   return row;
 };
 

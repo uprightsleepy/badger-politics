@@ -133,9 +133,9 @@ const downloads: [string, string][] = [
     <section aria-labelledby="bulk-heading">
       <h2 id="bulk-heading" class="t-section">Bulk Downloads</h2>
       <p class="mt-2">
-        Each release of this site publishes the whole record on GitHub, beside the
+        Bulk exports are published separately on GitHub, beside the
         {" "}<a href="https://github.com/uprightsleepy/badger-politics" class="underline">source code</a>. These
-        addresses always lead to the newest files:
+        addresses lead to the latest published export, which may be older than the site. Check its release date and README before comparing records:
       </p>
       <dl class="paths mt-3">
         {downloads.map(([file, what]) => (
@@ -184,11 +184,12 @@ sqlite3 wi-filtered.sqlite "SELECT identifier, title FROM bills WHERE session_id
     <section aria-labelledby="method-heading">
       <h2 id="method-heading" class="t-section">How the Records Are Collected</h2>
       <p class="mt-2">
-        Every night, the Legislature's official pages are read with the open-source Open States scrapers
+        During collection runs, the Legislature's official pages are read with the open-source Open States scrapers
         and loaded into a single database behind hard checks. Roll-call totals must match the official
         counts, and a lawmaker's name that could mean two people stops the update rather than being
         guessed. <a href="/about/" class="underline">Every source and check</a> is on the About page, and the
         {" "}<a href="https://github.com/uprightsleepy/badger-politics" class="underline">code is on GitHub</a>.
+        Automatic nightly runs are currently paused. Collection dates and coverage vary by source.
       </p>
     </section>
   </div>

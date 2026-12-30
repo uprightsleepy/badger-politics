@@ -25,7 +25,7 @@ const visible = (period, scope) =>
   `[data-money-period="${period}"][data-money-scope="${scope}"]:not([hidden])`;
 const inTerm = "EXISTS (SELECT 1 FROM person_terms t WHERE t.person_id=c.person_id AND c.date>=t.start AND c.date<=COALESCE(t.end,'9999-12-31'))";
 const expected = (period, scope, person = null) => db.prepare(`SELECT COALESCE(SUM(amount),0) AS total FROM contributions c
-  WHERE date BETWEEN ? AND ? ${scope === "office" ? "AND " + inTerm : ""} ${person ? "AND person_id=?" : ""}`)
+  WHERE date BETWEEN ? AND ? ${scope === "office" ? "AND " + inTerm : ""} ${person ? "AND person_id=?" : "AND person_id IN (SELECT id FROM people WHERE current_role IN ('Representative','Senator'))"}`)
   .get(...[period === "all" ? "0000" : `${Number(period)-1}-01-01`, period === "all" ? "9999" : `${period}-12-31`, ...(person ? [person] : [])]).total;
 const choose = async (period, scope = "all") => {
   await page.select(periodSelector, period);
