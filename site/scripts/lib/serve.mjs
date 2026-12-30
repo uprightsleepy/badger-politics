@@ -117,6 +117,7 @@ const SAMPLE_PATHS = [
   "/elections/2026/amendments/", "/elections/supreme-court/",
   "/legislators/compare/",
   "/money/", "/money/committees/", "/money/committees/651839/", "/money/independent/",
+  "/money/independent/page/2/", "/money/independent/conduits/", "/laws/2025/page/2/", "/activity/money/page/2/",
   "/local/", "/local/milwaukee/", "/local/west-allis/", "/embed/bills/2025/ab1/",
 ];
 export const samplePages = async () => {
@@ -127,9 +128,11 @@ export const samplePages = async () => {
     const member = await firstHref(index, /href="(\/local\/[^/]+\/[^/"]+\/)"/);
     const district = await firstHref(index, /href="(\/local\/[^/]+\/district\/\d+\/)"/);
     const history = member ? await firstHref(member.slice(1), /href="(\/local\/[^/]+\/[^/]+\/votes\/1\/)"/) : null;
-    return [`/${index}/`, member, district, history];
+    const category = member ? await firstHref(member.slice(1), /href="(\/local\/[^/]+\/[^/]+\/records\/[^/]+\/)"/) : null;
+    return [`/${index}/`, member, district, history, category];
   }));
   const dynamic = await Promise.all([
+    firstHref("vetoes", /href="(\/vetoes\/\d+\/[^/]+\/)"/),
     firstHref("subjects", /href="(\/subjects\/[^"]+\/)"/),
     firstHref("committees", /href="(\/committees\/[^"]+\/)"/),
     firstHref("federal", /href="(\/federal\/[^"]+\/)"/),

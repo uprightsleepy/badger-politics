@@ -6,6 +6,7 @@ import Base from "../../layouts/Base.astro";
 import FollowButton from "../../components/FollowButton.astro";
 import Portrait from "../../components/Portrait.astro";
 import ElectionResult from "../../components/ElectionResult.astro";
+import ElectionNotice from "../../components/ElectionNotice.astro";
 import SeatMapFigure from "../../components/SeatMapFigure.astro";
 import {
   seatTerms, sittingPeople, electionFor, electionHistoryFor, lastMarginFor, ballotPhase,
@@ -14,7 +15,7 @@ import {
 import { personSlug, monthYear, chamberName, partyWord, fmtDate } from "../../lib/format";
 import { safeHref } from "../../lib/html";
 import { mergeServiceSpans } from "../../lib/service";
-import { article, ballotStatus, mapsNote, nameList, seatOffice, withParty, writeInSentence } from "../../lib/ballot";
+import { article, ballotStatus, ballotLabel, electionStatus, mapsNote, nameList, seatOffice, withParty, writeInSentence } from "../../lib/ballot";
 
 export function getStaticPaths() {
   const seats = [
@@ -83,7 +84,9 @@ const others = nameList(
 );
 const writeInLine = openPrimaries.length ? ` ${writeInSentence(openPrimaries)}` : "";
 let ballotLine = "";
-if (holder && ballot.kind === "on-ballot") {
+if (holder && ballot.kind !== "none" && electionStatus(ballot.year).phase === "held") {
+  ballotLine = `${holder.name}: ${ballotLabel(ballot)}.` + (others ? ` Other listed candidates: ${others}.` : "");
+} else if (holder && ballot.kind === "on-ballot") {
   ballotLine =
     phase === "general"
       ? opponents.length
@@ -151,7 +154,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
         <FollowButton kind="districts" id={seatKey} label={`Follow ${seatName}`} variant="primary" />
         <p class="text-fine text-granite">Following saves it on this device.</p>
       </div>
-      <SeatMapFigure seatKey={seatKey} seatName={seatName} />
+
     </aside>
 
     <div class="s-body flex max-w-[47.5rem] flex-col gap-10">
@@ -170,7 +173,8 @@ const pulledOn = meta().imported_at?.slice(0, 10);
           </div>
           {(ballotLine || marginLine) && (
             <div class="flex flex-col gap-1.5 border-t border-rule pt-4">
-              <h3 class="t-question">On the Ballot</h3>
+              <h3 class="t-question">Election Records</h3>
+              {ballot.kind !== "none" && <ElectionNotice year={ballot.year} certified={history.some((h) => h.year === ballot.year)} />}
               {ballotLine && (
                 <p>
                   {ballotLine}
@@ -188,6 +192,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
         </section>
       )}
 
+      <SeatMapFigure seatKey={seatKey} seatName={seatName} />
       <section aria-labelledby="held-heading">
         <h2 id="held-heading" class="t-section">Who Has Held This Seat</h2>
         <p class="mt-2 text-small text-granite">

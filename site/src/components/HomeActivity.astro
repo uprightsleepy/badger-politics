@@ -5,7 +5,7 @@ import { homeActivityData } from "../lib/homeActivityData";
 import { selectHomeActivity } from "../lib/homeActivity";
 import { wisconsinToday } from "../lib/today";
 import { fmtDate } from "../lib/format";
-import { safeHref } from "../lib/html";
+import { homeRowsHtml } from "../lib/homeRows";
 const today = wisconsinToday();
 const data = homeActivityData(today);
 const rows = selectHomeActivity(data, null, "", "statewide", "all");
@@ -39,13 +39,7 @@ const labels = { legislation: "Bills & votes", money: "Campaign money", meetings
       {[["all", "All activity"], ...Object.entries(labels)].map(([kind,label]) => <button type="button" class="chip" data-home-kind={kind} aria-pressed={kind === "all" ? "true" : "false"}>{label}</button>)}
     </div>
     <p id="home-activity-status" class="mt-3 text-small text-granite" role="status">Showing {rows.length} recent records.</p>
-    <ol id="home-activity-rows" class="mt-3 border-b border-rule" role="list">
-      {rows.map(r => <li class="border-t border-rule py-4" data-home-entry={r.kind}>
-        <p class="text-small text-granite">{labels[r.kind]} · <time datetime={r.date}>{fmtDate(r.date)}</time></p>
-        <h3 class="t-question mt-1 text-[1.125rem]">{safeHref(r.href) ? <a class="underline" href={safeHref(r.href)!}>{r.title}</a> : r.title}</h3>
-        <p class="mt-2 text-small">{r.detail}</p>
-      </li>)}
-    </ol>
+    <ol id="home-activity-rows" class="mt-3" role="list" set:html={homeRowsHtml(rows)} />
     <p id="home-activity-coverage" class="mt-4 text-small text-granite">Coverage varies by source. A missing record does not mean nothing happened.</p>
     <div id="home-activity-profiles" class="mt-3 flex flex-wrap gap-3"></div>
     <nav class="mt-5 flex flex-wrap gap-3" aria-label="Full activity records">

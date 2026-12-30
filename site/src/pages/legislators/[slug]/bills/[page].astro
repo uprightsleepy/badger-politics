@@ -54,6 +54,8 @@ const { first, last } = pageBounds(page, total);
     </p>
   </div>
 
+  <Pager page={page} pages={pages} href={(n) => `${base}/bills/${n}/`} label="Bill record pages, top" />
+
   <ul class="mt-6 flex max-w-[47.5rem] flex-col border-b border-rule">
     {rows.map((s) => (
       <li class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-rule py-2.5">

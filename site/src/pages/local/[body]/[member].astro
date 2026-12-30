@@ -9,11 +9,11 @@ import LocalProfileNotice from "../../../components/LocalProfileNotice.astro";
 import LocalCoverageNotice from "../../../components/LocalCoverageNotice.astro";
 import FollowButton from "../../../components/FollowButton.astro";
 import JsonLd from "../../../components/JsonLd.astro";
-import MoreRows from "../../../components/MoreRows.astro";
-import YearChips from "../../../components/YearChips.astro";
+import SectionLinks from "../../../components/SectionLinks.astro";
+
 import LocalVoteRow from "../../../components/LocalVoteRow.astro";
 import { localBodies, localMembers, meta } from "../../../lib/db";
-import { RECENT, councilMemberProfile } from "../../../lib/council";
+import { councilMemberProfile } from "../../../lib/council";
 import { fmtDate } from "../../../lib/format";
 import { longDate } from "../../../lib/federal";
 import { safeHref } from "../../../lib/html";
@@ -29,7 +29,7 @@ const { body, member } = Astro.props;
 const {
   stats, votes, dissentVotes, soleNoes, terms, committees, outcomes, motionCount, motions,
   attendance, termEnd, springYear, yearPages, presiding, rated, tieBreaks, joinedAyes,
-  glossary, years,
+  glossary,
 } = councilMemberProfile(body.tenant, member);
 const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "");
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -38,7 +38,7 @@ const termLabel = (t: string | null) =>
   t === "Ald." ? "Alderperson" : t === "President" ? "Council president" : (t ?? "Member");
 const SHOWN = 10;
 const first = <T,>(rows: T[]) => rows.slice(0, SHOWN);
-const rest = <T,>(rows: T[]) => rows.slice(SHOWN);
+
 const tally = (ayes: number, noes: number) => `${ayes} Aye, ${noes} No`;
 const role = presiding
     ? `${member.is_current ? "Mayor" : "Former mayor"} of ${body.city}, presiding over the ${body.name}`
@@ -98,9 +98,12 @@ const seatBasis = safeHref(member.seat_basis);
         <p class="text-small text-granite">Listed as “{member.record_name}” in the council's records.</p>
       )}
       <LocalCoverageNotice tenant={body.tenant} />
+      <dl class="mt-2 grid gap-3 rounded-xl border border-rule bg-lake-fog p-4 sm:grid-cols-3"><div><dt class="text-small text-granite">Recorded Votes</dt><dd class="text-xl font-bold tabular-nums">{stats.total.toLocaleString()}</dd></div><div><dt class="text-small text-granite">Attendance</dt><dd class="font-bold">{rated && attendance.meetings ? `${attendance.present.toLocaleString()} / ${attendance.meetings.toLocaleString()} roll calls` : "Rate not comparable"}</dd></div><div><dt class="text-small text-granite">Items Moved</dt><dd class="text-xl font-bold tabular-nums">{motionCount.toLocaleString()}</dd></div></dl>
+      <p class="text-fine text-granite">Vote records{stats.first && ` from ${fmtDate(stats.first)}`}{stats.last && ` through ${fmtDate(stats.last)}`}; incomplete history. Attendance uses meetings with a recorded roll call.</p>
+      <SectionLinks items={[{id:"record-heading",label:"Overview"},stats.total > 0 && {id:"recent-heading",label:"Recent Votes"}, motionCount > 0 && {id:"motions-heading",label:"Motions"}, {id:"council-contact",label:"Contact & Service"}]} />
     </header>
 
-    <aside class="c-rail flex flex-col gap-5" aria-label={`About ${member.name}`}>
+    <aside id="council-contact" class="c-rail flex flex-col gap-5" aria-label={`About ${member.name}`}>
       <div class="flex flex-col gap-2" data-pagefind-ignore>
         <FollowButton kind="council" id={followId} label={`Follow ${member.name}`} variant="primary" />
         <p class="text-fine text-granite">
@@ -249,10 +252,9 @@ const seatBasis = safeHref(member.seat_basis);
           <h2 id="ties-heading" class="t-section">Tie-Breaking Votes: {tieBreaks.length.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">The other members split evenly; the mayor's vote decided. Newest first.</p>
           <div class="mt-3">
-            <MoreRows rest={rest(tieBreaks).length} label="tie-breaking votes">
+            <ul role="list" class="border-b border-rule">
               {first(tieBreaks).map((v) => <LocalVoteRow v={v} tally={`The others split ${v.other_ayes} to ${v.other_noes}`} />)}
-              <Fragment slot="rest">{rest(tieBreaks).map((v) => <LocalVoteRow v={v} tally={`The others split ${v.other_ayes} to ${v.other_noes}`} />)}</Fragment>
-            </MoreRows>
+            </ul><p class="mt-3 text-small">Showing up to {SHOWN} recent records. <a class="inline-flex min-h-11 items-center font-bold underline" href={`/local/${body.slug}/${member.slug}/records/ties/`}>Browse the Full List →</a></p>
           </div>
         </section>
       )}
@@ -264,12 +266,10 @@ const seatBasis = safeHref(member.seat_basis);
             Items where {member.name} cast the only no. The vote is on the action named, which may be a
             referral or postponement rather than final passage.
           </p>
-          <YearChips target="sole-no-list" label="Show the only-no votes from one year" years={years.soleNoes} />
           <div id="sole-no-list" class="mt-3">
-            <MoreRows rest={rest(soleNoes).length} label="only-no votes">
+            <ul role="list" class="border-b border-rule">
               {first(soleNoes).map((v) => <LocalVoteRow v={v} dissent tally={tally(v.ayes, 1)} />)}
-              <Fragment slot="rest">{rest(soleNoes).map((v) => <LocalVoteRow v={v} dissent tally={tally(v.ayes, 1)} />)}</Fragment>
-            </MoreRows>
+            </ul><p class="mt-3 text-small">Showing up to {SHOWN} recent records. <a class="inline-flex min-h-11 items-center font-bold underline" href={`/local/${body.slug}/${member.slug}/records/sole-no/`}>Browse the Full List →</a></p>
           </div>
         </section>
       )}
@@ -281,12 +281,10 @@ const seatBasis = safeHref(member.seat_basis);
             {member.name}'s vote and the council's tally on every item with at least one no. The vote is on the
             action named, which may be a referral or postponement rather than final passage.
           </p>
-          <YearChips target="dissent-list" label="Show the split votes from one year" years={years.dissent} />
           <div id="dissent-list" class="mt-3">
-            <MoreRows rest={rest(dissentVotes).length} label="split votes">
+            <ul role="list" class="border-b border-rule">
               {first(dissentVotes).map((v) => <LocalVoteRow v={v} dissent tally={tally(v.ayes, v.noes)} />)}
-              <Fragment slot="rest">{rest(dissentVotes).map((v) => <LocalVoteRow v={v} dissent tally={tally(v.ayes, v.noes)} />)}</Fragment>
-            </MoreRows>
+            </ul><p class="mt-3 text-small">Showing up to {SHOWN} recent records. <a class="inline-flex min-h-11 items-center font-bold underline" href={`/local/${body.slug}/${member.slug}/records/dissent/`}>Browse the Full List →</a></p>
           </div>
         </section>
       )}
@@ -295,13 +293,12 @@ const seatBasis = safeHref(member.seat_basis);
         <section aria-labelledby="motions-heading">
           <h2 id="motions-heading" class="t-section">Items They Moved: {motionCount.toLocaleString()}</h2>
           <p class="mt-2 text-small text-granite">
-            {motionCount > RECENT ? `The ${RECENT.toLocaleString()} most recent items` : "Items"} the council's record names {member.name} as the mover of, newest first.
+            {`The ${Math.min(SHOWN, motionCount)} most recent items`} the council's record names {member.name} as the mover of, newest first.
           </p>
           <div class="mt-3">
-            <MoreRows rest={rest(motions).length} label="items they moved">
+            <ul role="list" class="border-b border-rule">
               {first(motions).map((m) => <LocalVoteRow v={m} />)}
-              <Fragment slot="rest">{rest(motions).map((m) => <LocalVoteRow v={m} />)}</Fragment>
-            </MoreRows>
+            </ul><p class="mt-3 text-small">Showing up to {SHOWN} recent records. <a class="inline-flex min-h-11 items-center font-bold underline" href={`/local/${body.slug}/${member.slug}/records/motions/`}>Browse the Full List →</a></p>
           </div>
         </section>
       )}
@@ -309,8 +306,8 @@ const seatBasis = safeHref(member.seat_basis);
       {stats.total > 0 && <section aria-labelledby="recent-heading">
         <h2 id="recent-heading" class="t-section">Recent Votes</h2>
         <p class="mt-2 text-small text-granite">
-          {stats.total > RECENT
-            ? `The ${RECENT.toLocaleString()} most recent of ${plural(stats.total, "recorded vote", "recorded votes")}, newest first.`
+          {stats.total > SHOWN
+            ? `The ${SHOWN.toLocaleString()} most recent of ${plural(stats.total, "recorded vote", "recorded votes")}, newest first.`
             : stats.total === 1 ? "Their one recorded vote." : `All ${stats.total.toLocaleString()} recorded votes, newest first.`}
           The complete record is in <a href={body.insite_url} class="underline">the city's own system</a>, and every vote we've collected is <a href={`/local/${body.slug}/${member.slug}/votes/1/`} class="underline">listed page by page</a>.
         </p>
@@ -321,10 +318,9 @@ const seatBasis = safeHref(member.seat_basis);
           </p>
         )}
         <div class="mt-3">
-          <MoreRows rest={rest(votes).length} label="recent votes">
+          <ul role="list" class="border-b border-rule">
             {first(votes).map((v) => <LocalVoteRow v={v} />)}
-            <Fragment slot="rest">{rest(votes).map((v) => <LocalVoteRow v={v} />)}</Fragment>
-          </MoreRows>
+          </ul><p class="mt-3 text-small">Showing up to {SHOWN} recent records. <a class="inline-flex min-h-11 items-center font-bold underline" href={`/local/${body.slug}/${member.slug}/votes/1/`}>Browse the Full List →</a></p>
         </div>
       </section>}
 

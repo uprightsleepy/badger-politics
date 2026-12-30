@@ -6,9 +6,10 @@
 import Base from "../../layouts/Base.astro";
 import { builtSessions, voteMatrix } from "../../lib/db";
 import { sessionPlainName } from "../../lib/format";
+import { preferRegularSession } from "../../lib/paging";
 
-const sessions = builtSessions()
-  .filter((s) => Object.keys(voteMatrix(s.id)).length > 0)
+const sessions = preferRegularSession(builtSessions()
+  .filter((s) => Object.keys(voteMatrix(s.id)).length > 0))
   .map((s) => ({ id: s.id, label: sessionPlainName(s.id, s.name ?? s.identifier) }));
 const FIELD =
   "min-h-12 w-full max-w-full rounded-[0.625rem] border-2 border-edge bg-white px-3 font-sans text-body font-normal text-spruce focus:border-lake lg:min-h-11";

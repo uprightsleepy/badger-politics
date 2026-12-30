@@ -93,6 +93,13 @@ const n = (x: number) => x.toLocaleString();
     <BillViews sessionId={session.id} current={status} firstPage={page === 1} />
   </div>
 
+  <Pager
+    page={page}
+    pages={pages}
+    href={(p) => (p === 1 ? base : `${base}${p}/`)}
+    label="Pages of this list, top"
+  />
+
   <BillList bills={bills} class="mt-6" />
 
   <Pager

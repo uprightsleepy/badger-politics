@@ -1,0 +1,9 @@
+---
+import VetoHistory from "../../../../components/VetoHistory.astro";
+import { vetoTracker } from "../../../../lib/db";
+import { pageCount } from "../../../../lib/paging";
+export function getStaticPaths() {
+  return vetoTracker().flatMap(b => (["attempts", "fullVetoes", "partialVetoes"] as const).filter(kind => b[kind].length).flatMap(kind => Array.from({length: pageCount(b[kind].length)}, (_, i) => ({params:{biennium:String(b.biennium),kind,page:i ? String(i+1) : undefined},props:{biennium:b,kind,page:i+1}}))));
+}
+---
+<VetoHistory {...Astro.props} />

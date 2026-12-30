@@ -7,7 +7,7 @@ import BillLine from "../components/BillLine.astro";
 import HearingRow from "../components/HearingRow.astro";
 import LegiscanCredit from "../components/LegiscanCredit.astro";
 import SCHEDULE from "../data/session-schedule.json";
-import { actionsBetween, upcomingHearings } from "../lib/db";
+import { actionsBetween, upcomingHearings, meta } from "../lib/db";
 import { billSlug, fmtDate } from "../lib/format";
 import { addDays, wisconsinToday } from "../lib/today";
 
@@ -43,6 +43,7 @@ const SHOWN_ACTIONS = 3;
     <p class="text-small text-granite">
       As of <strong class="font-semibold text-spruce">{fmtDate(today)}</strong>, when this page was last updated.
       Hearings can be added, moved or canceled after that, so check the official notice before you go.
+      {meta().imported_at && ` The database was built ${fmtDate(meta().imported_at.slice(0, 10))}; source dates and coverage vary.`}
     </p>
     <ul class="mt-2 flex flex-wrap gap-3" role="list">
       <li><a href="/testify/" class="btn btn-primary">How to testify at a hearing</a></li>
@@ -64,8 +65,9 @@ const SHOWN_ACTIONS = 3;
       </>
     ) : (
       <p class="mt-2 max-w-[47.5rem]">
-        No committee hearings were posted for these seven days. Committees usually post a notice a few days
-        ahead; the <a href="/calendar/#hearings" class="underline">calendar</a> has everything scheduled further out.
+        No committee hearings are listed for these seven days in our saved records. Check the
+        <a href="/calendar/#hearings" class="underline">calendar</a> for other collected dates or
+        <a href="/committees/" class="underline">find and follow a committee</a>. Confirm plans against the official notice.
       </p>
     )}
   </section>
@@ -113,7 +115,7 @@ const SHOWN_ACTIONS = 3;
         </ul>
       </>
     ) : (
-      <p class="mt-2">No bill had a recorded action in the past seven days.</p>
+      <p class="mt-2">No bill action for the past seven days is included in this collection. <a class="underline" href="/activity/">Browse earlier recorded activity</a>.</p>
     )}
   </section>
 </Base>

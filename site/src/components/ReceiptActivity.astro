@@ -1,0 +1,28 @@
+---
+import Base from "../layouts/Base.astro";
+import Pager from "./Pager.astro";
+import { recentCampaignReceipts } from "../lib/db";
+import { fmtDate } from "../lib/format";
+import { wisconsinToday } from "../lib/today";
+import { PER_PAGE, pageBounds, pageCount } from "../lib/paging";
+interface Props { page?: number }
+const {page=1} = Astro.props;
+const all = recentCampaignReceipts(wisconsinToday());
+const rows = all.slice((page-1)*PER_PAGE,page*PER_PAGE);
+const {first,last} = pageBounds(page,all.length);
+const dollars = new Intl.NumberFormat("en-US", {style:"currency",currency:"USD"});
+const href = (p:number) => p === 1 ? "/activity/money/" : `/activity/money/page/${p}/`;
+---
+<Base title={`Recent Recorded Campaign Receipts${page > 1 ? ` — Page ${page}` : ""}`} description="Recent contribution-date summaries for linked Wisconsin legislative campaign committees, with individual donors aggregated." layout="wide">
+  <h1 class="t-display">Recent Recorded Campaign Receipts</h1>
+  <p class="mt-3 max-w-[47.5rem]">The latest 100 recipient-and-day summaries for linked Wisconsin legislative campaign committees. These are contribution dates, not filing dates or announcements of new donations. Reports can arrive later and be amended. Individual donors are aggregated here.</p>
+  <p class="mt-3 max-w-[47.5rem]">A contribution is not an endorsement of a vote. PAC money belongs to the PAC, not a corporation. Missing coverage does not mean no money was raised.</p>
+  <p class="mt-4"><a href="/money/" class="underline">Campaign Money and Coverage</a> · <a href="/money/independent/" class="underline">Outside-Spending Filings</a> · <a href="/" class="underline">Home</a></p>
+  <p class="mt-4 text-small text-granite">Showing {first}–{last} of {all.length} recent summaries.</p>
+  <Pager page={page} pages={pageCount(all.length)} href={href} label="Campaign receipt pages, top" />
+  {[...new Set(rows.map(r=>r.date))].map(date => <section class="mt-6 max-w-[60rem]"><h2 class="t-question"><time datetime={date}>{fmtDate(date)}</time></h2><ol class="mt-2 border-b border-rule" role="list">
+    {rows.filter(r=>r.date===date).map(r => <li class="flex flex-wrap items-baseline justify-between gap-3 border-t border-rule py-3"><div class="min-w-0 flex-[1_1_16rem]"><h3 class="font-bold">{r.name}’s Campaign</h3><p class="mt-1 text-small text-granite">Committee {r.committee_entity_id} · {r.count.toLocaleString()} contribution records</p></div><p class="whitespace-nowrap font-display text-xl font-bold tabular-nums">{dollars.format(r.amount)}</p></li>)}
+  </ol></section>)}
+  <Pager page={page} pages={pageCount(all.length)} href={href} label="Campaign receipt pages, bottom" />
+  {!all.length && <p class="mt-5">No dated contribution summaries are available.</p>}
+</Base>

@@ -3,6 +3,7 @@ import { savedCityDistrict } from "../lib/cityDistrict";
 import { store } from "../lib/store";
 import { safeHref } from "../lib/html";
 import { fmtDate } from "../lib/format";
+import { homeRowsHtml, receiptDollars } from "../lib/homeRows";
 import { selectHomeActivity, type HomeFeed, type HomeKind } from "../lib/homeActivity";
 import { followingPreview } from "../lib/homeFollowing";
 import { getFollows } from "./follows";
@@ -48,7 +49,7 @@ async function renderFollowing() {
     const href = safeHref(row.href);
     if (href) { const a=element("a",row.title,"underline"); a.href=href; heading.append(a); }
     else heading.textContent=row.title;
-    li.append(label,heading,element("p",row.detail,"mt-2 text-small")); list.append(li);
+    li.append(label,heading); if (row.amount != null) li.append(element("p", receiptDollars.format(row.amount) + " recorded receipts", "mt-1 font-bold tabular-nums")); li.append(element("p",row.detail,"mt-2 text-small")); list.append(li);
   }
   note.textContent = `Your follows come first, regardless of location. Showing ${Math.min(3,preview.rows.length)} previews, dated records newest first.`
     + (preview.total > 24 ? ` Checked 24 of ${preview.total} saved items; see Following for the full list.` : "")
@@ -63,17 +64,7 @@ function render() {
     ? "Across Wisconsin: state government, Wisconsin in Congress, covered cities and legislative campaigns."
     : `Your area: ${district ? `Assembly District ${district.ad}, Senate District ${district.sd}` : "no state districts selected"}${selectedCity ? `; ${data.cities[selectedCity].name} city records` : "; no city selected"}.`;
   const list = document.getElementById("home-activity-rows")!;
-  list.replaceChildren();
-  for (const r of rows) {
-    const li = element("li", "", "border-t border-rule py-4"); li.dataset.homeEntry = r.kind;
-    const date = element("p", labels[r.kind]+" · ", "text-small text-granite");
-    const time = element("time", fmtDate(r.date)); time.dateTime = r.date; date.append(time);
-    const heading = element("h3", "", "t-question mt-1 text-[1.125rem]");
-    const href = safeHref(r.href);
-    if (href) { const a = element("a", r.title, "underline"); a.href = href; heading.append(a); }
-    else heading.textContent = r.title;
-    li.append(date, heading, element("p", r.detail, "mt-2 text-small")); list.append(li);
-  }
+  list.innerHTML = homeRowsHtml(rows);
   status.textContent = rows.length ? `Showing ${rows.length} recent records, newest dates first.`
     : scope === "area" && !district && !selectedCity ? "Choose your districts above or select a covered city to see local records."
     : "No matching recent records are available for this selection. This does not mean no activity occurred.";

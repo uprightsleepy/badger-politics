@@ -63,7 +63,7 @@ test("council vocabularies yield identical totals without changing records or mi
   const { api } = fixture(t);
   for (const [tenant, positive, negative] of vocabularies) {
     assert.deepEqual(api.localMemberVoteStats(tenant, 1), {
-      total: 4, noes: 2, other: 1, last: "2026-01-01",
+      total: 4, noes: 2, other: 1, first: "2026-01-01", last: "2026-01-01",
     });
     assert.deepEqual(api.localMemberOutcomes(tenant, 1), { lost: 2, decided: 2 });
     assert.deepEqual(api.localActionsWithDissent(tenant, 10).map(v => [v.event_item_id, v.ayes, v.noes]),

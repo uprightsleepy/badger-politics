@@ -66,6 +66,13 @@ const lead = sessionLead(session.id);
     {pages > 1 ? `Showing 1–${n(last)} of ${n(bills.length)}.` : `Showing all ${n(bills.length)}.`}
   </p>
 
+  <Pager
+    page={1}
+    pages={pages}
+    href={(p) => (p === 1 ? `/bills/${session.id}/` : `/bills/${session.id}/page/${p}/`)}
+    label="Bill list pages, top"
+  />
+
   <BillList bills={bills.slice(0, PER_PAGE)} class="mt-3" />
   <p id="no-match" class="mt-4 hidden text-granite"></p>
 

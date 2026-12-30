@@ -3,13 +3,14 @@
  * straight from the official bill histories. */
 import Base from "../../layouts/Base.astro";
 import BillLine from "../../components/BillLine.astro";
-import MoreRows from "../../components/MoreRows.astro";
+import ArchiveSessions from "../../components/ArchiveSessions.astro";
+
 import { vetoTracker, vetoMessageUrl, meta } from "../../lib/db";
 import { billSlug, chamberName, fmtDate } from "../../lib/format";
 const bienniums = vetoTracker();
 const pulledOn = meta().imported_at?.slice(0, 10);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-const SHOWN = 10;
+const SHOWN = 5;
 const newest = bienniums[0];
 ---
 
@@ -26,8 +27,8 @@ const newest = bienniums[0];
         {" "}<span class="figure">{plural(newest.fullVetoes.length, "bill", "bills")}</span> and signed
         {" "}<span class="figure">{newest.partialVetoes.length.toLocaleString()}</span> with a partial veto.
         {newest.attempts.length > 0
-          ? ` Lawmakers tried to override a veto ${newest.attempts.length === 1 ? "once" : `${newest.attempts.length.toLocaleString()} times`}.`
-          : " Lawmakers haven't tried to override any of them."}
+          ? ` The bill histories contain ${newest.attempts.length.toLocaleString()} recorded override-attempt actions.`
+          : " No override-attempt actions are included in the collected bill histories."}
       </p>
     ) : (
       <p class="sm:text-lead">No vetoes are recorded for the sessions on this site.</p>
@@ -36,38 +37,33 @@ const newest = bienniums[0];
       A Wisconsin governor can veto a whole bill or, on a bill that spends money, strike parts of it and
       sign the rest (<a href="/partial-veto/" class="underline">how the partial veto works</a>). Overriding a
       veto takes a two-thirds vote in both chambers; an attempt that passes only one doesn't become law.
+      These are history actions, not counts of individual votes or successful overrides.
+      <a href="/governors-desk/#overrides-heading" class="underline">See collected override roll calls</a> separately.
     </p>
   </header>
 
+  <ArchiveSessions years={bienniums.map(b => b.biennium)} href={year => `#session-${year}`} label="Veto archive sessions" />
   {bienniums.map((b) => (
     <section class="mt-12 max-w-[60rem]" aria-labelledby={`session-${b.biennium}`}>
       <h2 id={`session-${b.biennium}`} class="t-section">{b.biennium}–{b.biennium + 1} Session</h2>
       <p class="mt-2 text-granite">
         {plural(b.fullVetoes.length, "bill", "bills")} vetoed, {b.partialVetoes.length.toLocaleString()} signed with a partial
-        veto, {plural(b.attempts.length, "override attempt", "override attempts")}.
+        veto, {plural(b.attempts.length, "override-attempt action", "override-attempt actions")}.
       </p>
 
       {b.attempts.length > 0 && (
         <section class="mt-6" aria-labelledby={`attempts-${b.biennium}`}>
-          <h3 id={`attempts-${b.biennium}`} class="t-question text-[1.1875rem]">Override Attempts: {b.attempts.length.toLocaleString()}<span class="sr-only">, {b.biennium}–{b.biennium + 1} session</span></h3>
+          <h3 id={`attempts-${b.biennium}`} class="t-question text-[1.1875rem]">Override-Attempt Actions: {b.attempts.length.toLocaleString()}<span class="sr-only">, {b.biennium}–{b.biennium + 1} session</span></h3>
           <p class="mt-1 text-small text-granite">Each line is the official history's own wording.</p>
           <div class="mt-2">
-            <MoreRows rest={Math.max(0, b.attempts.length - SHOWN)} label={`override attempts, ${b.biennium}–${b.biennium + 1}`}>
-              {b.attempts.slice(0, SHOWN).map((a) => (
+            <ul class="border-b border-rule" role="list">
+              {b.attempts.slice(0, b === newest ? SHOWN : 0).map((a) => (
                 <BillLine href={`/bills/${a.session_id}/${billSlug(a.identifier)}/`} identifier={a.identifier} title={a.title} date={fmtDate(a.date)}>
                 {a.description}.
                 {a.vote && <> <a href={`/votes/${a.vote.id}/`} class="underline">{chamberName(a.vote.chamber)} roll call, {a.vote.yes} to {a.vote.no}</a></>}
               </BillLine>
               ))}
-              <Fragment slot="rest">
-                {b.attempts.slice(SHOWN).map((a) => (
-                  <BillLine href={`/bills/${a.session_id}/${billSlug(a.identifier)}/`} identifier={a.identifier} title={a.title} date={fmtDate(a.date)}>
-                {a.description}.
-                {a.vote && <> <a href={`/votes/${a.vote.id}/`} class="underline">{chamberName(a.vote.chamber)} roll call, {a.vote.yes} to {a.vote.no}</a></>}
-              </BillLine>
-                ))}
-              </Fragment>
-            </MoreRows>
+            </ul><p class="mt-3"><a class="inline-flex min-h-11 items-center font-bold underline" href={`/vetoes/${b.biennium}/attempts/`}>Browse All {b.attempts.length.toLocaleString()} Records →</a></p>
           </div>
         </section>
       )}
@@ -77,8 +73,8 @@ const newest = bienniums[0];
           <h3 id={`vetoed-${b.biennium}`} class="t-question text-[1.1875rem]">Vetoed Bills: {b.fullVetoes.length.toLocaleString()}<span class="sr-only">, {b.biennium}–{b.biennium + 1} session</span></h3>
           <p class="mt-1 text-small text-granite">Newest first, with the governor's veto message where the Legislature publishes one.</p>
           <div class="mt-2">
-            <MoreRows rest={Math.max(0, b.fullVetoes.length - SHOWN)} label={`vetoed bills, ${b.biennium}–${b.biennium + 1}`}>
-              {b.fullVetoes.slice(0, SHOWN).map((v) => {
+            <ul class="border-b border-rule" role="list">
+              {b.fullVetoes.slice(0, b === newest ? SHOWN : 0).map((v) => {
                 const msg = vetoMessageUrl(v.bill_id);
                 return (
                   <BillLine href={`/bills/${v.session_id}/${billSlug(v.identifier)}/`} identifier={v.identifier} title={v.title} date={fmtDate(v.date)}>
@@ -86,17 +82,7 @@ const newest = bienniums[0];
                   </BillLine>
                 );
               })}
-              <Fragment slot="rest">
-                {b.fullVetoes.slice(SHOWN).map((v) => {
-                  const msg = vetoMessageUrl(v.bill_id);
-                  return (
-                    <BillLine href={`/bills/${v.session_id}/${billSlug(v.identifier)}/`} identifier={v.identifier} title={v.title} date={fmtDate(v.date)}>
-                      {msg && <a href={msg} class="underline">The governor's veto message</a>}
-                    </BillLine>
-                  );
-                })}
-              </Fragment>
-            </MoreRows>
+            </ul><p class="mt-3"><a class="inline-flex min-h-11 items-center font-bold underline" href={`/vetoes/${b.biennium}/fullVetoes/`}>Browse All {b.fullVetoes.length.toLocaleString()} Records →</a></p>
           </div>
         </section>
       )}
@@ -106,20 +92,13 @@ const newest = bienniums[0];
           <h3 id={`partial-${b.biennium}`} class="t-question text-[1.1875rem]">Signed with a Partial Veto: {b.partialVetoes.length.toLocaleString()}<span class="sr-only">, {b.biennium}–{b.biennium + 1} session</span></h3>
           <p class="mt-1 text-small text-granite">In act order. The parts the governor struck are in the veto message.</p>
           <div class="mt-2">
-            <MoreRows rest={Math.max(0, b.partialVetoes.length - SHOWN)} label={`partial vetoes, ${b.biennium}–${b.biennium + 1}`}>
-              {b.partialVetoes.slice(0, SHOWN).map((l) => (
+            <ul class="border-b border-rule" role="list">
+              {b.partialVetoes.slice(0, b === newest ? SHOWN : 0).map((l) => (
                 <BillLine href={`/bills/${l.session_id}/${billSlug(l.identifier)}/`} identifier={l.identifier} title={l.title} lead={`Act ${l.act}`} date={l.approved ? fmtDate(l.approved) : ""}>
                   {vetoMessageUrl(l.bill_id) && <a href={vetoMessageUrl(l.bill_id)!} class="underline">The governor's veto message</a>}
                 </BillLine>
               ))}
-              <Fragment slot="rest">
-                {b.partialVetoes.slice(SHOWN).map((l) => (
-                  <BillLine href={`/bills/${l.session_id}/${billSlug(l.identifier)}/`} identifier={l.identifier} title={l.title} lead={`Act ${l.act}`} date={l.approved ? fmtDate(l.approved) : ""}>
-                  {vetoMessageUrl(l.bill_id) && <a href={vetoMessageUrl(l.bill_id)!} class="underline">The governor's veto message</a>}
-                </BillLine>
-                ))}
-              </Fragment>
-            </MoreRows>
+            </ul><p class="mt-3"><a class="inline-flex min-h-11 items-center font-bold underline" href={`/vetoes/${b.biennium}/partialVetoes/`}>Browse All {b.partialVetoes.length.toLocaleString()} Records →</a></p>
           </div>
         </section>
       )}

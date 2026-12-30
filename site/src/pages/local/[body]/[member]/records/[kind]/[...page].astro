@@ -1,0 +1,37 @@
+---
+import Base from "../../../../../../layouts/Base.astro";
+import Pager from "../../../../../../components/Pager.astro";
+import LocalVoteRow from "../../../../../../components/LocalVoteRow.astro";
+import LocalCoverageNotice from "../../../../../../components/LocalCoverageNotice.astro";
+import { localBodies, localMembers } from "../../../../../../lib/db";
+import { councilMemberProfile, localMemberMotions } from "../../../../../../lib/council";
+import { PER_PAGE, pageBounds, pageCount } from "../../../../../../lib/paging";
+export function getStaticPaths() {
+  return localBodies().flatMap(body => localMembers(body.tenant).filter(m => m.is_current || m.vote_count > 0).flatMap(member => {
+    const p = councilMemberProfile(body.tenant, member);
+    const groups = [
+      {kind:"ties", label:"Tie-Breaking Votes", rows:p.tieBreaks.map(v => ({...v,tally:`The others split ${v.other_ayes} to ${v.other_noes}`}))},
+      {kind:"sole-no", label:"Only-No Votes", rows:p.soleNoes.map(v => ({...v,tally:`${v.ayes} Aye, 1 No`}))},
+      {kind:"dissent", label:"Votes with Dissent", rows:p.dissentVotes.map(v => ({...v,tally:`${v.ayes} Aye, ${v.noes} No`}))},
+      {kind:"motions", label:"Items They Moved", rows:localMemberMotions(body.tenant, member.person_id, p.motionCount).map(v => ({...v,tally:undefined}))},
+    ];
+    return groups.filter(g => g.rows.length).flatMap(g => Array.from({length:pageCount(g.rows.length)}, (_, i) => ({params:{body:body.slug,member:member.slug,kind:g.kind,page:i ? String(i+1) : undefined},props:{body,member,label:g.label,kind:g.kind,rows:g.rows.slice(i*PER_PAGE,(i+1)*PER_PAGE),total:g.rows.length,page:i+1}})));
+  }));
+}
+type Props = ReturnType<typeof getStaticPaths>[number]["props"];
+const {body, member, label, kind, rows, total, page} = Astro.props as Props;
+const base = `/local/${body.slug}/${member.slug}`;
+const href = (p: number) => `${base}/records/${kind}/${p === 1 ? "" : `${p}/`}`;
+const {first,last} = pageBounds(page,total);
+---
+<Base title={`${member.name}: ${label}, Page ${page}`} description={`${label} in the collected ${body.name} records for ${member.name}.`} noindex searchable={false} breadcrumbs={[{name:body.name,url:`/local/${body.slug}/`},{name:member.name,url:`${base}/`}]} layout="wide">
+  <h1 class="t-display">{label}</h1>
+  <p class="mt-3 sm:text-lead">{member.name} · {body.name}</p>
+  <p class="mt-2 max-w-[47.5rem] text-small text-granite">The vote or motion concerns the action named on each item, which may be a referral or postponement rather than final passage. Records are newest first and retain the clerk’s wording and links.</p>
+  <LocalCoverageNotice tenant={body.tenant} />
+  <p class="mt-4 text-small">Showing {first.toLocaleString()}–{last.toLocaleString()} of {total.toLocaleString()} records.</p>
+  <Pager page={page} pages={pageCount(total)} href={href} label="Council record pages, top" />
+  <ul class="mt-4 max-w-[60rem] border-b border-rule" role="list">{rows.map((v: typeof rows[number]) => <LocalVoteRow v={v} tally={v.tally} />)}</ul>
+  <Pager page={page} pages={pageCount(total)} href={href} label="Council record pages, bottom" />
+  <p class="mt-6"><a class="underline" href={`${base}/`}>Back to {member.name}’s Overview</a></p>
+</Base>

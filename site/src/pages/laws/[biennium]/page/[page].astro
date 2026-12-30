@@ -1,0 +1,7 @@
+---
+import LawsPage from "../../../../components/LawsPage.astro";
+import { lawBienniums, lawsFor } from "../../../../lib/db";
+import { pageCount } from "../../../../lib/paging";
+export function getStaticPaths() { return lawBienniums().flatMap(({biennium}) => Array.from({length:pageCount(lawsFor(biennium).length)-1},(_,i)=>({params:{biennium:String(biennium),page:String(i+2)}}))); }
+---
+<LawsPage biennium={Number(Astro.params.biennium)} page={Number(Astro.params.page)} />

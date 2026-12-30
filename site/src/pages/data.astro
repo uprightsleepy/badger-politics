@@ -2,6 +2,8 @@
 /** What the site publishes for reuse (JSON API, feeds, calendars, bulk downloads), what
  * it leaves out, and how the records are collected and checked. The paths
  * match pipeline/dataproducts (api.py, feeds.py, ical.py, bulk.py). */
+import SectionLinks from "../components/SectionLinks.astro";
+import EndpointTable from "../components/EndpointTable.astro";
 import Base from "../layouts/Base.astro";
 import { meta, usesLegiscan } from "../lib/db";
 import { fmtDate } from "../lib/format";
@@ -67,24 +69,19 @@ const downloads: [string, string][] = [
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
     <h1 class="t-display">Data and API</h1>
     <p class="sm:text-lead">
-      Everything behind this site is free to reuse, with no key or sign-up. It's collected from official
-      public records{pulledOn && <>, last checked <strong>{fmtDate(pulledOn)}</strong></>}.
+      The public API, feeds and downloads need no key or sign-up. Coverage and exclusions are documented below. This website’s database was built{pulledOn && <> <strong>{fmtDate(pulledOn)}</strong></>}.
       {m.data_through && <> The Legislature's newest recorded action is from <strong>{fmtDate(m.data_through)}</strong>.</>}
     </p>
+    <SectionLinks items={[{id:"api-heading",label:"API"},{id:"feeds-heading",label:"Feeds"},{id:"calendars-heading",label:"Calendars"},{id:"bulk-heading",label:"Downloads"},{id:"left-out-heading",label:"Exclusions"},{id:"method-heading",label:"Methodology"}]} />
+    <p class="rounded-xl border border-rule bg-lake-fog p-3 text-small">Website, API and downloadable snapshots can have different dates. Check <a class="underline" href="/api/v1/meta.json">API metadata</a> for its coverage, and the release date and README beside each download. A website update does not publish a new bulk snapshot.</p>
+    <p id="endpoint-copy-status" role="status" class="text-small"></p>
   </header>
 
   <div class="mt-10 flex max-w-[47.5rem] flex-col gap-12">
     <section aria-labelledby="api-heading">
       <h2 id="api-heading" class="t-section">JSON API</h2>
-      <p class="mt-2">Static JSON files, one for each record, rebuilt with every update of the site.</p>
-      <dl class="paths mt-3">
-        {api.map(([path, what]) => (
-          <div>
-            <dt><code>{path}</code></dt>
-            <dd>{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <p class="mt-2">Static JSON files, one for each record. Check their metadata for the export date; their freshness can differ from the website. Replace the fields in braces in URL templates.</p>
+      <EndpointTable rows={api} caption="Public Record Endpoints" />
       <h3 class="t-question mt-6">Campaign Money</h3>
       <p class="mt-2">
         The figures behind the <a href="/money/" class="underline">money pages</a>, over all the history we
@@ -93,14 +90,7 @@ const downloads: [string, string][] = [
         is its own, and a contribution isn't an endorsement of any vote.
         {" "}<a href="/about/#money" class="underline">Full methodology</a>
       </p>
-      <dl class="paths mt-3">
-        {moneyApi.map(([path, what]) => (
-          <div>
-            <dt><code>{path}</code></dt>
-            <dd>{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <EndpointTable rows={moneyApi} caption="Campaign Money Endpoints" />
     </section>
 
     <section aria-labelledby="feeds-heading">
@@ -110,14 +100,7 @@ const downloads: [string, string][] = [
         summary of the whole Legislature, there's <a href="/feeds/weekly.xml" class="underline">this week in the
         Legislature</a>.
       </p>
-      <dl class="paths mt-3">
-        {feeds.map(([path, what]) => (
-          <div>
-            <dt><code>{path}</code></dt>
-            <dd>{what}</dd>
-          </div>
-        ))}
-      </dl>
+      <EndpointTable rows={feeds} caption="Feed Endpoints" />
     </section>
 
     <section aria-labelledby="calendars-heading">

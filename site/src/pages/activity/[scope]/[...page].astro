@@ -1,12 +1,13 @@
 ---
 import Base from "../../../layouts/Base.astro";
+import Pager from "../../../components/Pager.astro";
 import ActivityTimeline from "../../../components/ActivityTimeline.astro";
 import { governmentActivity } from "../../../lib/db";
 import { wisconsinToday } from "../../../lib/today";
 import type { GetStaticPaths } from "astro";
 export const getStaticPaths = (({ paginate }) => {
   const rows = governmentActivity(wisconsinToday());
-  return ["State", "Congress", "Councils"].flatMap((kind) => paginate(rows.filter((r) => r.kind === kind), { pageSize: 100, params: { scope: kind.toLowerCase() }, props: { kind } }));
+  return ["State", "Congress", "Councils"].flatMap((kind) => paginate(rows.filter((r) => r.kind === kind), { pageSize: 50, params: { scope: kind.toLowerCase() }, props: { kind } }));
 }) satisfies GetStaticPaths;
 const { page, kind } = Astro.props;
 ---
@@ -15,10 +16,8 @@ const { page, kind } = Astro.props;
   <p class="mt-3">Dates belong to the records, not when we imported them. Coverage varies by source. Council entries are meeting records, not confirmation that a scheduled meeting took place.</p>
   <p class="mt-3"><a class="underline" href="/local/">Council coverage and gaps</a> · <a class="underline" href="/activity/money/">Campaign money, separately</a> · <a class="underline" href="/">Overview</a></p>
   <h2 class="t-section mt-8">Recorded Activity</h2>
+  <p class="mt-3 text-small text-granite">Showing {page.start + 1}–{page.end + 1} of {page.total.toLocaleString()} records.</p>
+  <Pager page={page.currentPage} pages={page.lastPage} href={(p) => `/activity/${kind.toLowerCase()}/${p === 1 ? "" : `${p}/`}`} label="Activity pages, top" />
   <ActivityTimeline rows={page.data} />
-  <nav class="mt-8 flex flex-wrap gap-4" aria-label="Activity history pages">
-    {page.url.prev && <a class="btn btn-secondary" href={page.url.prev}>Newer records</a>}
-    <span class="self-center">Page {page.currentPage} of {page.lastPage}</span>
-    {page.url.next && <a class="btn btn-secondary" href={page.url.next}>Older records</a>}
-  </nav>
+  <Pager page={page.currentPage} pages={page.lastPage} href={(p) => `/activity/${kind.toLowerCase()}/${p === 1 ? "" : `${p}/`}`} label="Activity pages" />
 </Base>

@@ -1,0 +1,8 @@
+---
+import ReceiptActivity from "../../../../components/ReceiptActivity.astro";
+import { recentCampaignReceipts } from "../../../../lib/db";
+import { wisconsinToday } from "../../../../lib/today";
+import { pageCount } from "../../../../lib/paging";
+export function getStaticPaths() { return Array.from({length:pageCount(recentCampaignReceipts(wisconsinToday()).length)-1},(_,i)=>({params:{page:String(i+2)}})); }
+---
+<ReceiptActivity page={Number(Astro.params.page)} />

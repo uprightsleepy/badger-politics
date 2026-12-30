@@ -76,8 +76,8 @@ const runnerUp = gov?.lastElection?.runnerUp;
       )}
       {gov.notRunning && (
         <p>
-          Not running for reelection in 2026.
-          {approvedRunning > 0 && ` ${plural(approvedRunning, "candidate is", "candidates are")} on the ballot for governor.`}
+          Not listed as a candidate in the saved 2026 ballot records.
+          {approvedRunning > 0 && ` ${plural(approvedRunning, "candidate is", "candidates are")} listed for governor in those records. A listing does not establish a winner.`}
           {" "}<a href="/elections/2026/" class="underline">The 2026 ballot</a>
         </p>
       )}
@@ -104,13 +104,14 @@ const runnerUp = gov?.lastElection?.runnerUp;
   )}
 
   <section class="mt-12 max-w-[60rem]" aria-labelledby="overrides-heading">
-    <h2 id="overrides-heading" class="t-section">Votes to Override a Veto: {desk.overrides.length.toLocaleString()}</h2>
+    <h2 id="overrides-heading" class="t-section">Recorded Override Roll Calls: {desk.overrides.length.toLocaleString()}</h2>
     <p class="mt-2 max-w-[47.5rem] text-small text-granite">
       Overriding a veto takes a two-thirds vote in each chamber. The motion is the journal's own wording,
-      and each vote links to its roll call.
+      and each vote links to its roll call. This counts collected roll-call records.
+      <a href="/vetoes/" class="underline">Veto history</a> separately counts recorded override-attempt actions; those actions are not a count of roll calls or successful overrides.
     </p>
     {desk.overrides.length === 0 ? (
-      <p class="mt-3">No override votes this session.</p>
+      <p class="mt-3">No override roll calls are included in our records for this session. This does not establish that no attempt occurred.</p>
     ) : (
       <div class="mt-3">
         <MoreRows rest={Math.max(0, desk.overrides.length - SHOWN)} label="override votes">

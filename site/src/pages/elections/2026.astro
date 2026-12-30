@@ -15,7 +15,7 @@ import {
 } from "../../lib/db";
 import { fmtDate, partyWord, personSlug } from "../../lib/format";
 import { esc } from "../../lib/html";
-import { ballotStatus, mapsNote, raceSentenceHtml, seatOffice, STATEWIDE_OFFICES, writeInSentence } from "../../lib/ballot";
+import { electionStatus, ballotStatus, mapsNote, raceSentenceHtml, seatOffice, STATEWIDE_OFFICES, writeInSentence } from "../../lib/ballot";
 
 const seats = races2026()
   .map((p) => ({
@@ -27,6 +27,7 @@ const seats = races2026()
 const senate = seats.filter((s) => s.person.chamber === "upper");
 const assembly = seats.filter((s) => s.person.chamber === "lower");
 
+const held = electionStatus(2026).phase === "held";
 const general = ballotPhase() === "general";
 const phase = general ? "general" : "primary";
 const measures = ballotMeasures(2026);
@@ -127,13 +128,13 @@ const raceRow = ({ person, election, margin }: (typeof seats)[number]) => {
     district: person.district,
     open: status === "not-running",
     sentence:
-      raceSentenceHtml({
+      raceSentenceHtml({ held,
         holder: { name: person.name, party: person.party, href: `/legislators/${personSlug(person.id)}/` },
         status,
         others,
         phase,
         unsettled: writeIn.length > 0,
-      }) + (writeIn.length ? ` ${esc(writeInSentence(writeIn))}` : ""),
+      }) + (!held && writeIn.length ? ` ${esc(writeInSentence(writeIn))}` : ""),
     note: margin
       ? margin.margin == null
         ? `Unopposed in ${margin.year}${mapsNote(margin.year) ? `, on the ${mapsNote(margin.year)}` : ""}.`
@@ -143,7 +144,7 @@ const raceRow = ({ person, election, margin }: (typeof seats)[number]) => {
   };
 };
 const chambers = [
-  { id: "senate-races", label: "State Senate", note: "The 17 odd-numbered districts are on the ballot this year; the even-numbered ones are next elected in 2028.", name: "Senate District", rows: senate.map(raceRow) },
+  { id: "senate-races", label: "State Senate", note: "The 17 odd-numbered districts were scheduled for the 2026 ballot; the even-numbered ones are next elected in 2028.", name: "Senate District", rows: senate.map(raceRow) },
   { id: "assembly-races", label: "State Assembly", note: "Every Assembly district is on the ballot every two years.", name: "Assembly District", rows: assembly.map(raceRow) },
 ];
 ---
@@ -154,11 +155,12 @@ const chambers = [
   layout="wide"
 >
   <header class="flex max-w-[47.5rem] flex-col gap-2.5">
-    <h1 class="t-display">On the Ballot: November 3, 2026</h1>
+    <h1 class="t-display">2026 Wisconsin Election</h1>
+    <p class="rounded-xl bg-lake-fog p-4 text-small"><strong>{held ? "Election Held · November 3, 2026" : electionStatus(2026).title}</strong>. These are saved ballot records. Certified results appear only where collected, with their election year and source. A candidate listing does not establish a winner.</p>
     <p class="sm:text-lead">
-      Every Wisconsin voter will choose a governor and four other statewide officers and a member of the
-      U.S. House{measures.length > 0 && <>, and answer {(["", "one", "two", "three", "four", "five", "six"][measures.length] || measures.length.toLocaleString())} constitutional amendment {measures.length === 1 ? "question" : "questions"}</>}.
-      Every Assembly seat is on the ballot too, and 17 of the 33 Senate seats.
+      The November 3, 2026 ballot listed a governor and four other statewide officers and a member of the
+      U.S. House{measures.length > 0 && <>, and included {(["", "one", "two", "three", "four", "five", "six"][measures.length] || measures.length.toLocaleString())} constitutional amendment {measures.length === 1 ? "question" : "questions"}</>}.
+      Every Assembly seat was scheduled for this ballot too, and 17 of the 33 Senate seats.
     </p>
     <p class="text-small text-granite">
       {general
@@ -175,7 +177,7 @@ const chambers = [
   {/* A voter wants their own ballot, not all 132 seats. Filled in from the
       district saved in this browser; the prompt shows until then. */}
   <section id="my-ballot" class="sheet mt-8 max-w-[60rem] p-5 sm:p-7" aria-labelledby="my-ballot-heading">
-    <h2 id="my-ballot-heading" class="t-section text-[1.375rem]">Your Ballot</h2>
+    <h2 id="my-ballot-heading" class="t-section text-[1.375rem]">Your 2026 Ballot Records</h2>
     <div id="my-ballot-empty">
       <p class="mt-2 max-w-[47.5rem]">
         Every voter in Wisconsin sees the statewide offices below. Which legislative and U.S. House
@@ -204,7 +206,7 @@ const chambers = [
           <h3 id={`office-${o.key.toLowerCase().replace(/\s+/g, "-")}`} class="t-section text-[1.375rem]">{titleCase(o.label)}</h3>
           {o.incumbent && (
             <p>
-              {o.retiring
+              {held ? <>{o.incumbent} was the incumbent in these 2026 ballot records{o.retiring ? "; not listed on the ballot" : o.incumbentRunning ? "; listed on the ballot" : ""}.</> : o.retiring
                 ? <><strong>Open seat.</strong> {o.incumbent}, who holds the office now, {general ? "isn't on the November ballot" : "isn't seeking reelection"}.</>
                 : o.incumbentRunning
                   ? <>{o.incumbent}, who holds the office now, is running again.</>
@@ -223,9 +225,9 @@ const chambers = [
               </ul>
             </div>
           ) : (
-            <p class="text-granite">{general ? "No candidates are on the November ballot yet in our records." : "No candidates are approved for the ballot yet."}</p>
+            <p class="text-granite">{general ? "No candidates are listed in our saved November ballot records." : "No approved candidates are included in our saved records."}</p>
           )}
-          {o.writeIn && <p class="text-small">{o.writeIn}</p>}
+          {!held && o.writeIn && <p class="text-small">{o.writeIn}</p>}
           {o.key === "LIEUTENANT GOVERNOR" && (
             <p class="text-small text-granite">
               Runs on one ticket with the governor in November, so the 2022 result is under the governor's race.
@@ -288,7 +290,7 @@ const chambers = [
     <section class="mt-12" aria-labelledby="house-heading">
       <h2 id="house-heading" class="t-section">U.S. House</h2>
       <p class="mt-2 max-w-[47.5rem] text-small text-granite">
-        All {house.length} of Wisconsin's U.S. House seats are on the ballot. Your district is on your
+        All {house.length} of Wisconsin's U.S. House seats were scheduled for the 2026 ballot. Your district is on your
         ballot at <a href="https://myvote.wi.gov/en-us/My-Voter-Info" class="underline">MyVote Wisconsin</a>.
       </p>
       <div class="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -300,21 +302,21 @@ const chambers = [
               {h.member ? (
                 <p class="text-small">
                   {h.retiring && <strong>Open seat. </strong>}
-                  Held by <a href={`/federal/${h.member.slug}/`} class="underline">{h.member.name}</a>{h.retiring ? `, who ${general ? "isn't on the November ballot" : "isn't seeking reelection"}.` : "."}
+                  Recorded incumbent: <a href={`/federal/${h.member.slug}/`} class="underline">{h.member.name}</a>{h.retiring ? held ? ", not listed on the 2026 ballot." : `, who ${general ? "isn't on the November ballot" : "isn't seeking reelection"}.` : "."}
                 </p>
               ) : h.retiring ? (
-                <p class="text-small"><strong>Open seat.</strong> The member who holds it now {general ? "isn't on the November ballot" : "isn't seeking reelection"}.</p>
+                <p class="text-small"><strong>Open seat.</strong> The recorded incumbent {held ? "was not listed on the 2026 ballot" : general ? "isn't on the November ballot" : "isn't seeking reelection"}.</p>
               ) : null}
               <ul class="flex flex-col gap-0.5" role="list">
                 {[...h.candidates].sort((a, b) => a.candidate.localeCompare(b.candidate)).map((c) => (
                   <li><span class="font-bold">{c.candidate}</span>{c.party && `, ${partyWord(c.party)}`}</li>
                 ))}
               </ul>
-              {h.candidates.length === 0 && <p class="text-small text-granite">No candidates {general ? "on the ballot" : "approved"} yet.</p>}
+              {h.candidates.length === 0 && <p class="text-small text-granite">No approved candidates are included in our saved records.</p>}
               {h.otherFilings > 0 && (
                 <p class="text-fine text-granite">{plural(h.otherFilings, "more filing wasn't", "more filings weren't")} approved.</p>
               )}
-              {writeIn && <p class="text-fine">{writeIn}</p>}
+              {!held && writeIn && <p class="text-fine">{writeIn}</p>}
             </article>
           );
         })}
@@ -326,7 +328,7 @@ const chambers = [
     <section class="mt-12 max-w-[47.5rem]" aria-labelledby="measures-heading">
       <h2 id="measures-heading" class="t-section">Constitutional Amendments</h2>
       <p class="mt-2 text-small text-granite">
-        Every ballot in the state carries {measures.length === 1 ? "this question" : "these questions"}. A yes vote
+        The 2026 statewide ballot listed {measures.length === 1 ? "this question" : "these questions"}. A yes vote
         changes the constitution; a no vote leaves it as it is.
       </p>
       <ul class="mt-4 border-b border-rule" role="list">
@@ -346,7 +348,7 @@ const chambers = [
     <h2 id="legislature-heading" class="t-section">The Legislature</h2>
     <p class="mt-2 max-w-[47.5rem]">
       Of the {plural(seats.length, "race", "races")} below,
-      {" "}<span class="figure">{openSeats.toLocaleString()}</span> {openSeats === 1 ? "is" : "are"} open (the incumbent isn't on the ballot),
+      {" "}<span class="figure">{openSeats.toLocaleString()}</span> {openSeats === 1 ? "is" : "are"} recorded as open (the incumbent is not listed on the 2026 ballot),
       {" "}<span class="figure">{closeSeats.toLocaleString()}</span> {closeSeats === 1 ? "was" : "were"} decided by under 5 points last time, and
       {" "}<span class="figure">{singleCandidate.toLocaleString()}</span> {singleCandidate === 1 ? "has" : "have"} {general ? "only one candidate on the November ballot" : "only one approved candidate so far"}.
       Every seat has its own page with the candidates, the district and its past results.
@@ -403,9 +405,10 @@ const chambers = [
   <script>
     import { savedDistrict } from "../../lib/district";
     import { esc } from "../../lib/html";
-    import { ELECTION_CYCLE, nameList, raceSentenceHtml, STATEWIDE_OFFICES, withParty } from "../../lib/ballot";
+    import { electionStatus, ELECTION_CYCLE, nameList, raceSentenceHtml, STATEWIDE_OFFICES, withParty } from "../../lib/ballot";
     import type { Ballot, Race } from "../../lib/wire";
 
+    const held = electionStatus(2026).phase === "held";
     const saved = savedDistrict();
     if (saved) {
       fetch("/data/ballot-2026.json")
@@ -421,12 +424,12 @@ const chambers = [
               // the Senate elects odd districts in midterm years and even
               // ones in presidential years (docs: CLAUDE.md, "Gotchas")
               text = chamber === "senate" && district % 2 === 0
-                ? `Not on the ballot this year. Even-numbered Senate districts are next elected in ${ELECTION_CYCLE + 2}.`
+                ? `Not scheduled for the 2026 ballot. Even-numbered Senate districts are scheduled in ${ELECTION_CYCLE + 2}.`
                 : "We don't have this race's candidates yet.";
             } else {
               text =
                 (r.incumbentStatus === "not-running" ? "<strong>Open seat.</strong> " : "") +
-                raceSentenceHtml({
+                raceSentenceHtml({ held,
                   holder: r.incumbent
                     ? { name: r.incumbent.name, party: r.incumbent.party, href: `/legislators/${r.incumbent.slug}/` }
                     : null,
@@ -435,7 +438,7 @@ const chambers = [
                   phase: data.phase,
                   unsettled: !!r.writeIn,
                 }) +
-                (r.writeIn ? ` ${esc(r.writeIn)}` : "") +
+                (!held && r.writeIn ? ` ${esc(r.writeIn)}` : "") +
                 ` <a class="underline" href="/elections/2026/${chamber}-${district}/">See the race</a>`;
             }
             return `<section class="flex flex-col gap-1.5"><h3 class="t-question">${esc(label)}</h3><p>${text}</p></section>`;
@@ -462,7 +465,7 @@ const chambers = [
               : "") +
             `<p class="mt-5 text-fine text-granite">${data.phase === "general"
               ? "Candidates are each party's certified primary winner and the independents the Elections Commission approved. Your U.S. House race and the full sample ballot are at MyVote Wisconsin."
-              : "Candidates are those the Elections Commission has approved for the ballot. Filings can still change before the deadline."}</p>`;
+              : "Candidates are those the Elections Commission has approved for the ballot. These are saved ballot-access records, not election results."}</p>`;
           empty.classList.add("hidden");
           body.classList.remove("hidden");
         })

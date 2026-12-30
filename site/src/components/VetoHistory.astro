@@ -1,0 +1,37 @@
+---
+import Base from "../layouts/Base.astro";
+import BillLine from "./BillLine.astro";
+import Pager from "./Pager.astro";
+import ArchiveSessions from "./ArchiveSessions.astro";
+import { vetoMessageUrl, vetoTracker, type VetoBiennium } from "../lib/db";
+import { billSlug, chamberName, fmtDate } from "../lib/format";
+import { PER_PAGE, pageBounds, pageCount } from "../lib/paging";
+interface Props { biennium: VetoBiennium; kind: "attempts" | "fullVetoes" | "partialVetoes"; page: number }
+const { biennium: b, kind, page } = Astro.props;
+const labels = {attempts: "Override-Attempt Actions", fullVetoes: "Vetoed Bills", partialVetoes: "Partial Vetoes"};
+const rows = b[kind];
+const pages = pageCount(rows.length);
+const {first, last} = pageBounds(page, rows.length);
+const href = (p: number) => `/vetoes/${b.biennium}/${kind}/${p === 1 ? "" : `${p}/`}`;
+---
+<Base title={`${labels[kind]}, ${b.biennium}–${b.biennium + 1} — Page ${page}`} description={`Official Wisconsin bill-history records: ${labels[kind].toLowerCase()} in ${b.biennium}–${b.biennium + 1}.`} breadcrumbs={[{name:"Vetoes",url:"/vetoes/"}]} layout="wide">
+  <h1 class="t-display">{labels[kind]}</h1>
+  <p class="mt-3 sm:text-lead">{b.biennium}–{b.biennium + 1} Session</p>
+  <p class="mt-2 max-w-[47.5rem] text-small text-granite">{kind === "attempts" ? "Each record is an action in a bill’s official history, not a count of individual votes or successful overrides. The same bill can have several actions." : "Each record links to the bill’s exact history and the governor’s veto message where available."}</p>
+  <ArchiveSessions years={vetoTracker().filter(year => year[kind].length > 0).map(year => year.biennium)} current={b.biennium} href={year => `/vetoes/${year}/${kind}/`} label="Veto archive sessions" />
+  <p class="mt-3 text-small">Showing {first.toLocaleString()}–{last.toLocaleString()} of {rows.length.toLocaleString()} records.</p>
+  <Pager page={page} pages={pages} href={href} label="Veto history pages, top" />
+  <ul class="mt-4 max-w-[60rem] border-b border-rule" role="list">
+    {rows.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((r: typeof rows[number]) => {
+      const date = "approved" in r ? r.approved : r.date;
+      const message = kind === "attempts" ? null : vetoMessageUrl(r.bill_id);
+      return <BillLine href={`/bills/${r.session_id}/${billSlug(r.identifier)}/`} identifier={r.identifier} title={r.title} date={date ? fmtDate(date) : ""} lead={"act" in r ? `Act ${r.act}` : undefined} data-record-bill={r.bill_id}>
+        {"description" in r && r.description}
+        {"vote" in r && r.vote && <> <a class="underline" href={`/votes/${r.vote.id}/`}>{chamberName(r.vote.chamber)} roll call, {r.vote.yes} to {r.vote.no}</a></>}
+        {message && <a class="underline" href={message}>The governor’s veto message</a>}
+      </BillLine>;
+    })}
+  </ul>
+  <Pager page={page} pages={pages} href={href} label="Veto history pages, bottom" />
+  <p class="mt-8 text-small"><a class="underline" href={`/vetoes/#session-${b.biennium}`}>All veto records for this session</a> · <a class="underline" href="/governors-desk/">Governor’s Decisions</a></p>
+</Base>

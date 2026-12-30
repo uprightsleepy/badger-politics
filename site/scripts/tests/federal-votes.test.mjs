@@ -35,13 +35,13 @@ function fixture(t, count = 0) {
   return { conn, api: queries(conn), expected, reads, record };
 }
 
-for (const count of [0, 1, 249, 250, 251, 500, 501]) {
+for (const count of [0, 1, 49, 50, 51, 100, 101, 249, 250, 251, 500, 501]) {
   test(`complete federal history survives repeated reads and paging (${count} rows)`, t => {
     const { api, expected, reads } = fixture(t, count);
     const rows = api.federalVotesFor("S-example");
     assert.deepEqual(rows, expected);
     const size = paging.FEDERAL_VOTES_PER_PAGE;
-    assert.equal(size, 250);
+    assert.equal(size, 50);
     const pages = Array.from({ length: paging.pageCount(rows.length, size) }, (_, i) =>
       api.federalVotesFor("S-example").slice(i * size, (i + 1) * size));
     assert.deepEqual(pages.flat(), expected);

@@ -2,7 +2,9 @@
 import Base from "../../layouts/Base.astro";
 import { builtSessions } from "../../lib/db";
 import { neverHeard } from "../../lib/billRows";
-const sessions = builtSessions();
+import { preferRegularSession } from "../../lib/paging";
+const sessions = preferRegularSession(builtSessions());
+const groups = [{label:"Latest Regular Session in This Collection",sessions:sessions.slice(0,1)}, {label:"Special Sessions and Earlier Archives",sessions:sessions.slice(1)}];
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 ---
 <Base
@@ -17,8 +19,10 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       hearing on them, and they die when the session ends.
     </p>
   </header>
-  <ul class="mt-8 max-w-[47.5rem] border-b border-rule" role="list">
-    {sessions.map((s) => {
+  {groups.filter(g=>g.sessions.length).map((group,i) => <details open={i === 0} class:list={["mt-6 max-w-[47.5rem]", i === 0 && "sheet p-5"]}>
+  <summary class="min-h-11 cursor-pointer py-2 font-display text-xl font-bold">{group.label}</summary>
+  <ul class="mt-3 border-b border-rule" role="list">
+    {group.sessions.map((s) => {
       const h = neverHeard(s.id);
       return (
         <li class="flex flex-col gap-0.5 border-t border-rule py-3">
@@ -34,4 +38,5 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
       );
     })}
   </ul>
+  </details>)}
 </Base>

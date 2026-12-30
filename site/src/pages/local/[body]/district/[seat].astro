@@ -45,11 +45,7 @@ const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", "
       <LocalCoverageNotice tenant={body.tenant} />
     </header>
 
-    {hasBoundary && (
-      <aside class="l-rail" data-pagefind-ignore aria-label={`Map of District ${seat}`}>
-        <LocalDistrictMap body={body.slug} seat={seat} label={`District ${seat}`} city={body.city} />
-      </aside>
-    )}
+
 
     <div class="l-body flex max-w-[47.5rem] flex-col gap-8">
       {holders.length > 0 && (
@@ -70,6 +66,7 @@ const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", "
         </section>
       )}
 
+      {hasBoundary && <LocalDistrictMap body={body.slug} seat={seat} label={`District ${seat}`} city={body.city} />}
       {hasBoundary ? (
         <p>
           Not sure which district you live in? <a href="/my-reps/" class="underline">Look up your address</a>;
@@ -90,7 +87,7 @@ const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", "
   .ldist {
     display: grid;
     gap: 2rem;
-    grid-template-areas: "head" "rail" "body";
+    grid-template-areas: "head" "body";
     grid-template-columns: minmax(0, 1fr);
   }
   .l-head { grid-area: head; }
@@ -98,7 +95,7 @@ const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", "
   .l-body { grid-area: body; }
   @media (min-width: 64rem) {
     .ldist {
-      grid-template-areas: "head rail" "body rail";
+      grid-template-areas: "head head" "body body";
       grid-template-columns: minmax(0, 1fr) 20rem;
       grid-template-rows: auto 1fr;
       column-gap: 3.5rem;

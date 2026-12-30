@@ -13,7 +13,9 @@ const backdrop = shapes[`_${body}`];
 const viewBox = shapes[`_${body}_viewBox`];
 ---
 {path && (
-  <figure class="flex flex-col gap-3 rounded-[0.75rem] bg-white p-4">
+  <details class="max-w-[40rem] rounded-xl border border-rule bg-white p-4">
+    <summary class="cursor-pointer font-bold"><svg viewBox={viewBox} class="mb-2 h-28 w-40" aria-hidden="true"><path d={backdrop} fill="var(--color-fog)" /><path d={path} fill="var(--color-lake)" /></svg>Expand District Map <span class="block text-small font-normal text-granite">City’s 2024 district files; historical boundaries may differ.</span></summary>
+  <figure class="mt-4 flex flex-col gap-3">
     <svg
       viewBox={viewBox}
       class="mx-auto h-auto w-full max-w-[280px]"
@@ -27,4 +29,5 @@ const viewBox = shapes[`_${body}_viewBox`];
       {label} within {city}. Boundaries are the city's own 2024 district files.
     </figcaption>
   </figure>
+  </details>
 )}

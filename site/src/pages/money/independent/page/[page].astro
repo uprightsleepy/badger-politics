@@ -1,0 +1,10 @@
+---
+import OutsideSpending from "../../../../components/OutsideSpending.astro";
+import { independentExpenditures } from "../../../../lib/db";
+import { pageCount } from "../../../../lib/paging";
+import { FILING_PAGE_SIZE } from "../../../../lib/spending";
+export function getStaticPaths() {
+  return Array.from({length: pageCount(independentExpenditures(100000).length, FILING_PAGE_SIZE) - 1}, (_, i) => ({params: {page: String(i + 2)}}));
+}
+---
+<OutsideSpending page={Number(Astro.params.page)} />

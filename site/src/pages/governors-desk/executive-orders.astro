@@ -47,7 +47,7 @@ const count = (n: number) => `${n.toLocaleString()} ${n === 1 ? "order" : "order
               {y.orders.map((o) => (
                 <li>
                   <a href={o.url} class="inline-flex min-h-11 min-w-11 items-center underline"
-                    aria-label={`Executive Order ${o.number}${o.suffix} of ${y.year} (PDF)`}>{o.number}{o.suffix}</a>
+                    aria-label={`Executive Order ${o.number}${o.suffix} of ${y.year} (PDF)`}>Order {o.number}{o.suffix} · {y.year} (PDF)</a>
                 </li>
               ))}
             </ul>
