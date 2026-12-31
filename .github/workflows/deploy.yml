@@ -105,7 +105,7 @@ jobs:
 
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install release protocol dependencies
         run: uv sync --locked --project pipeline
 
@@ -147,7 +147,7 @@ jobs:
           npm rebuild better-sqlite3 --build-from-source
 
       # Regenerate the linked API, feeds, and calendars from this same snapshot.
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Generate the data products
         if: env.TARGET == 'badgerpolitics-dev'
         working-directory: pipeline
