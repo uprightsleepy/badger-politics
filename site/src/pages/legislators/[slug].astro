@@ -1,5 +1,6 @@
 ---
 import { titleCase } from "../../lib/titleCase";
+import { portraitSrc } from "../../lib/portraits";
 import SectionLinks from "../../components/SectionLinks.astro";
 import Base from "../../layouts/Base.astro";
 import VoteHeatmap from "../../components/VoteHeatmap.astro";
@@ -184,11 +185,13 @@ const ledSentence =
     <header class="p-head flex flex-wrap items-center gap-x-6 gap-y-4">
       {person.image_url ? (
         <img
-          src={person.image_url}
+          src={portraitSrc(person.image_url)}
           alt={portraitAlt}
           width="112"
           height="140"
           loading="eager"
+          fetchpriority="high"
+          decoding="async"
           class="h-[100px] w-[80px] shrink-0 rounded-[0.75rem] bg-fog object-cover object-[50%_20%]"
         />
       ) : (

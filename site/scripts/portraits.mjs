@@ -1,0 +1,48 @@
+/** Senator portraits must work even when every external image host is unavailable. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { serveDist, launchBrowser, blockThirdPartyAssets } from "./lib/serve.mjs";
+
+const base = process.env.BASE_URL ?? "http://127.0.0.1:8960";
+const server = process.env.BASE_URL ? null : await serveDist(8960);
+const browser = await launchBrowser();
+const page = await browser.newPage();
+await page.setCacheEnabled(false);
+await blockThirdPartyAssets(page, base);
+const representatives = JSON.parse(await readFile(new URL("../dist/data/reps.json", import.meta.url), "utf8"));
+const senators = Object.values(representatives.senate);
+assert.equal(senators.length, 33);
+const timings = [];
+const loaded = async (src) => {
+  await page.waitForFunction(src => [...document.images].some(i => i.getAttribute("src") === src && i.complete && i.naturalWidth > 0), {timeout:10000}, src);
+};
+try {
+  await page.setJavaScriptEnabled(false);
+  for (const senator of senators) {
+    assert.match(senator.image, /^\/portraits\/[a-f0-9]{64}\.webp$/);
+    const start = Date.now();
+    const response = await page.goto(`${base}/legislators/${senator.slug}/`, {waitUntil:"domcontentloaded"});
+    assert.equal(response.status(), 200);
+    assert.equal(await page.$eval(".p-head img", image => image.getAttribute("src")), senator.image);
+    await loaded(senator.image);
+    timings.push(Date.now() - start);
+  }
+  const hutton = senators.find(s => s.slug === "rob-hutton");
+  assert.ok(hutton);
+  for (const path of ["/districts/senate-5/", "/elections/2026/senate-5/", "/embed/legislators/rob-hutton/"]) {
+    assert.equal((await page.goto(base + path, {waitUntil:"domcontentloaded"})).status(), 200);
+    await loaded(hutton.image);
+  }
+  await page.setJavaScriptEnabled(true);
+  await page.goto(base + "/", {waitUntil:"domcontentloaded"});
+  await page.evaluate(() => localStorage.setItem("bp-district", JSON.stringify({ad:14,sd:5})));
+  await page.reload({waitUntil:"domcontentloaded"});
+  await loaded(hutton.image);
+  await page.goto(base + "/my-reps/", {waitUntil:"domcontentloaded"});
+  await loaded(hutton.image);
+  await page.goto(base + "/legislators/", {waitUntil:"domcontentloaded"});
+  for (const senator of senators) {
+    assert.equal(await page.$$eval(`img[src="${senator.image}"]`, images => images.length), 1);
+  }
+  console.log(`Portraits: all 33 senator profiles load without JavaScript or external images; district, election, embed, directory and saved-representative views pass. Cold profile + image: ${Math.min(...timings)}–${Math.max(...timings)} ms.`);
+} finally {await browser.close();server?.close();}
