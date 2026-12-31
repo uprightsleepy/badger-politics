@@ -17,8 +17,12 @@ const timings = [];
 // unfetched until they are near the viewport, and with scripting disabled the page cannot run
 // waitForFunction's own poller.
 const loaded = async (src) => {
-  const shown = src => [...document.images].some(i => i.getAttribute("src") === src && i.complete && i.naturalWidth > 0);
-  assert.ok(await page.evaluate(src => { const image = [...document.images].find(i => i.getAttribute("src") === src); image?.scrollIntoView(); return Boolean(image); }, src), `${src} missing from ${page.url()}`);
+  // Views that render from localStorage add the image after load, so look for it on every poll.
+  const shown = src => {
+    const image = [...document.images].find(i => i.getAttribute("src") === src);
+    image?.scrollIntoView();
+    return Boolean(image && image.complete && image.naturalWidth > 0);
+  };
   const deadline = Date.now() + 10000;
   while (!(await page.evaluate(shown, src))) {
     assert.ok(Date.now() < deadline, `${src} did not load within 10 s`);
