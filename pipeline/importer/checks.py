@@ -12,6 +12,7 @@ import math
 import re
 import sqlite3
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from importer import import_census
@@ -614,21 +615,37 @@ def check_demographics(conn: sqlite3.Connection) -> list[str]:
     return failures
 
 
+# order matters: callers and tests read failures in this sequence
+CHECKS = (
+    check_vote_counts, check_bill_counts, check_referential_integrity, check_results,
+    check_federal, check_local, check_campaign_finance, check_ballot, check_congress,
+    check_court_challenges, check_executive_orders, check_demographics,
+)
+
+
+def record_results(conn: sqlite3.Connection, results: dict[str, list[str]]) -> None:
+    """Publish what ran and how it went; the API's meta.json carries every meta key."""
+    doc = {
+        "checked_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "passed": not any(results.values()),
+        "checks": {name: {"ok": not found, "issues": len(found)}
+                   for name, found in results.items()},
+    }
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('integrity_checks', ?)",
+                 (json.dumps(doc),))
+    conn.commit()
+
+
 def run_checks(db_path: Path, counts_file: Path) -> list[str]:
     conn = sqlite3.connect(db_path)
     try:
-        failures = check_vote_counts(conn)
-        failures += check_bill_counts(conn, counts_file)
-        failures += check_referential_integrity(conn)
-        failures += check_results(conn)
-        failures += check_federal(conn)
-        failures += check_local(conn)
-        failures += check_campaign_finance(conn)
-        failures += check_ballot(conn)
-        failures += check_congress(conn)
-        failures += check_court_challenges(conn)
-        failures += check_executive_orders(conn)
-        failures += check_demographics(conn)
+        results = {
+            check.__name__.removeprefix("check_"):
+                check(conn, counts_file) if check is check_bill_counts else check(conn)
+            for check in CHECKS
+        }
+        failures = [line for found in results.values() for line in found]
+        record_results(conn, results)
         # the floor only moves on a fully clean run; saving after a failed
         # one would let repeated small dips ratchet it down
         if not failures:

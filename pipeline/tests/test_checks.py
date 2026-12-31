@@ -283,3 +283,35 @@ def test_unseated_member_requires_a_proven_active_mayor_term(local_db, title, st
                      (title, start, end))
     failures = check_local(local_db)
     assert failures == ([] if passes else ["sitting council members missing a seat: 1 rows"])
+
+
+CHECK_NAMES = [
+    "vote_counts", "bill_counts", "referential_integrity", "results", "federal", "local",
+    "campaign_finance", "ballot", "congress", "court_challenges", "executive_orders",
+    "demographics",
+]
+
+
+def _recorded(db_path: Path) -> dict:
+    with sqlite3.connect(db_path) as conn:
+        row = conn.execute("SELECT value FROM meta WHERE key = 'integrity_checks'").fetchone()
+    return json.loads(row[0])
+
+
+def test_results_are_recorded_in_meta(db_path: Path, tmp_path: Path) -> None:
+    assert run_checks(db_path, tmp_path / "c.json") == []
+    doc = _recorded(db_path)
+    assert doc["passed"] is True
+    assert list(doc["checks"]) == CHECK_NAMES
+    assert all(c == {"ok": True, "issues": 0} for c in doc["checks"].values())
+    assert doc["checked_at"].endswith("Z") and len(doc["checked_at"]) == 20
+
+
+def test_a_failure_is_recorded_and_still_reported(db_path: Path, tmp_path: Path) -> None:
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("DELETE FROM executive_orders")
+    assert run_checks(db_path, tmp_path / "c.json") == ["executive_orders: no orders imported"]
+    doc = _recorded(db_path)
+    assert doc["passed"] is False
+    assert doc["checks"]["executive_orders"] == {"ok": False, "issues": 1}
+    assert doc["checks"]["vote_counts"] == {"ok": True, "issues": 0}

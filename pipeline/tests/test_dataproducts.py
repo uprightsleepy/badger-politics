@@ -451,3 +451,24 @@ def test_builds_from_a_snapshot_older_than_the_newest_tables(
     assert bill["versions"] == []
     judicial = (out / "api/v1/elections/judicial.json").read_text(encoding="utf-8")
     assert json.loads(judicial) == {"races": []}
+
+
+def test_meta_json_carries_recorded_check_results(tmp_path: Path, make_db) -> None:
+    # the API publishes every meta key; the check record must round-trip as JSON text
+    path = tmp_path / "wi.sqlite"
+    conn = make_db(path)
+    conn.execute("INSERT INTO sessions (id, identifier) VALUES ('2025', '2025')")
+    conn.execute("INSERT INTO meta (key, value) VALUES ('imported_at', '2026-01-01T00:00:00Z')")
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('integrity_checks', ?)",
+        (json.dumps({"checked_at": "2026-01-01T00:00:00Z", "passed": True,
+                     "checks": {"vote_counts": {"ok": True, "issues": 0}}}),),
+    )
+    conn.commit()
+    conn.close()
+    out = tmp_path / "public"
+    api_conn = queries.connect(path)
+    build_api(api_conn, out)
+    api_conn.close()
+    meta = json.loads((out / "api" / "v1" / "meta.json").read_text(encoding="utf-8"))
+    assert json.loads(meta["integrity_checks"])["passed"] is True
