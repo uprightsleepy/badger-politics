@@ -13,8 +13,15 @@ const representatives = JSON.parse(await readFile(new URL("../dist/data/reps.jso
 const senators = Object.entries(representatives.senate).map(([district, s]) => ({...s, seat: `senate-${district}`}));
 assert.equal(senators.length, 33);
 const timings = [];
+// Poll from Node: with scripting disabled the page cannot run waitForFunction's own poller, so a
+// lazy image that is still in flight at domcontentloaded would never be re-checked.
 const loaded = async (src) => {
-  await page.waitForFunction(src => [...document.images].some(i => i.getAttribute("src") === src && i.complete && i.naturalWidth > 0), {timeout:10000}, src);
+  const shown = src => [...document.images].some(i => i.getAttribute("src") === src && i.complete && i.naturalWidth > 0);
+  const deadline = Date.now() + 10000;
+  while (!(await page.evaluate(shown, src))) {
+    assert.ok(Date.now() < deadline, `${src} did not load within 10 s`);
+    await new Promise(r => setTimeout(r, 100));
+  }
 };
 try {
   await page.setJavaScriptEnabled(false);
