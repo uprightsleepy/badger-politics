@@ -13,10 +13,12 @@ const representatives = JSON.parse(await readFile(new URL("../dist/data/reps.jso
 const senators = Object.entries(representatives.senate).map(([district, s]) => ({...s, seat: `senate-${district}`}));
 assert.equal(senators.length, 33);
 const timings = [];
-// Poll from Node: with scripting disabled the page cannot run waitForFunction's own poller, so a
-// lazy image that is still in flight at domcontentloaded would never be re-checked.
+// Bring the portrait into view as a reader would, then poll from Node: lazy images below the fold stay
+// unfetched until they are near the viewport, and with scripting disabled the page cannot run
+// waitForFunction's own poller.
 const loaded = async (src) => {
   const shown = src => [...document.images].some(i => i.getAttribute("src") === src && i.complete && i.naturalWidth > 0);
+  assert.ok(await page.evaluate(src => { const image = [...document.images].find(i => i.getAttribute("src") === src); image?.scrollIntoView(); return Boolean(image); }, src), `${src} missing from ${page.url()}`);
   const deadline = Date.now() + 10000;
   while (!(await page.evaluate(shown, src))) {
     assert.ok(Date.now() < deadline, `${src} did not load within 10 s`);
