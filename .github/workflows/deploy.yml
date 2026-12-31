@@ -10,6 +10,7 @@ on:
       - "pipeline/dataproducts/**"
       - "pipeline/pyproject.toml"
       - "pipeline/uv.lock"
+      - "pipeline/nightly/**"
       - "pipeline/check_workflows.py"
       - ".github/scripts/**"
       - ".github/workflows/ci.yml"

@@ -12,10 +12,13 @@
       "css-what": "8.1.0"
     },
     "archiver-utils": {
-      "glob": "14.0.9"
+      "glob": "15.0.20"
     },
     "exegesis": {
-      "glob": "14.0.9"
+      "glob": "15.0.20"
+    },
+    "firebase-tools": {
+      "glob": "15.0.20"
     }
   },
   "scripts": {

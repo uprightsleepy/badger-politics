@@ -109,6 +109,30 @@ jobs:
           BROWSER_PATH: /usr/bin/google-chrome
         run: npm run test:harness
 
+  audit:
+    name: dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      # The lockfile alone is audited: nothing is installed and no script runs.
+      - name: npm advisories (lockfile, dev tools included)
+        working-directory: site
+        run: npm audit --package-lock-only --ignore-scripts --audit-level=moderate
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Python advisories (uv lock, locked pip-audit)
+        working-directory: pipeline
+        run: |
+          uv sync --locked
+          uv export --frozen --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uv run --locked pip-audit --no-deps --disable-pip --strict -r "$RUNNER_TEMP/requirements.txt"
+
   actions:
     name: workflows pinned + least privilege
     runs-on: ubuntu-latest
