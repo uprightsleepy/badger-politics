@@ -10,12 +10,13 @@ import ElectionNotice from "../../components/ElectionNotice.astro";
 import SeatMapFigure from "../../components/SeatMapFigure.astro";
 import {
   seatTerms, sittingPeople, electionFor, electionHistoryFor, lastMarginFor, ballotPhase,
-  writeInPending, meta, serviceRecordsBegin, districtDemographicsFor, CURRENT_MAP,
+  writeInPending, serviceRecordsBegin, districtDemographicsFor, CURRENT_MAP,
 } from "../../lib/db";
-import { personSlug, monthYear, chamberName, partyWord, fmtDate } from "../../lib/format";
+import { personSlug, monthYear, chamberName, partyWord } from "../../lib/format";
 import { safeHref } from "../../lib/html";
 import { mergeServiceSpans } from "../../lib/service";
 import { article, ballotStatus, ballotLabel, electionStatus, mapsNote, nameList, seatOffice, withParty, writeInSentence } from "../../lib/ballot";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   const seats = [
@@ -109,7 +110,6 @@ const marginLine = lastMargin
     ? `In ${lastMargin.year}, the winner ran unopposed.`
     : `In ${lastMargin.year}, the race was decided by ${lastMargin.margin.toFixed(1)} points.`
   : "";
-const pulledOn = meta().imported_at?.slice(0, 10);
 
 // Census ACS figures, shown only for a release on the current map
 const people = districtDemographicsFor(chamber, district);
@@ -298,7 +298,7 @@ const peopleRows = people
       <p class="text-fine text-granite">
         Boundaries from the Legislative Technology Services Bureau's 2024 maps. Results from the
         {" "}<a href="https://elections.wi.gov" class="underline">Wisconsin Elections Commission</a>.
-        {pulledOn && ` Checked ${fmtDate(pulledOn)}.`}
+         <CoverageNote source="legislature" sentence />.
       </p>
     </div>
   </div>

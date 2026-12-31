@@ -15,6 +15,7 @@ import {
 import { fmtDate, partyWord } from "../../lib/format";
 import { congressLabel, longDate, ordinal } from "../../lib/federal";
 import { electionStatus, nameList, withParty, writeInSentence } from "../../lib/ballot";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return federalMembers().map((m) => ({ params: { slug: m.slug }, props: { member: m } }));
@@ -39,7 +40,6 @@ const office = senate ? "U.S. senator for Wisconsin" : `U.S. representative for 
 // a term ends in early January, so its election is the November before
 const nextElection = Number(member.term_end.slice(0, 4)) - 1;
 const pct = (n: number, of: number) => (of ? `${((n / of) * 100).toFixed(1)}%` : "0%");
-const pulledOn = meta().imported_at?.slice(0, 10);
 const source = senate
   ? { label: "U.S. Senate", href: "https://www.senate.gov/legislative/votes_new.htm" }
   : { label: "U.S. House Clerk", href: "https://clerk.house.gov/Votes" };
@@ -150,7 +150,7 @@ const source = senate
       <FederalMoney bioguide={member.bioguide} />
 
       <p class="text-fine text-granite">
-        Roll calls from the <a href={source.href} class="underline">{source.label}</a>{latest && `, the latest from ${fmtDate(latest)}`}{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+        Roll calls from the <a href={source.href} class="underline">{source.label}</a>{latest && `, the latest from ${fmtDate(latest)}`}; <CoverageNote source="congress" />.
         Campaign money from the <a href="https://www.fec.gov" class="underline">Federal Election Commission</a>, with the date it was retrieved.
       </p>
     </div>

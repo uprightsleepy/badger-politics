@@ -5,15 +5,13 @@
  * the full page is the canonical one. Links open a new tab rather than
  * navigating the host's frame. */
 import "../styles/global.css";
-import { meta } from "../lib/db";
-import { fmtDate } from "../lib/format";
+import CoverageNote from "../components/CoverageNote.astro";
 interface Props {
   title: string;
   /** The full page this card summarizes. */
   page: string;
 }
 const { title, page } = Astro.props;
-const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 
 <!doctype html>
@@ -35,7 +33,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
       <footer class="flex flex-col gap-1 border-t border-rule pt-2.5 text-fine text-granite">
         <p>
           <a href={page} target="_blank" rel="noopener" class="font-bold underline">See the full record<span class="sr-only"> (opens in a new tab)</span></a>
-          {pulledOn && <> · From the Legislature's official records, checked {fmtDate(pulledOn)}.</>}
+          {" "}· From the Legislature's official records, <CoverageNote source="legislature" />.
         </p>
         <p>Badger Politics is an independent project, not affiliated with the State of Wisconsin.</p>
       </footer>

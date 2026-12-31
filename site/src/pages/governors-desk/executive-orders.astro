@@ -3,12 +3,11 @@
  * archive lists them: by number only, with no title or date. Links only:
  * each order opens as its official PDF on docs.legis. */
 import Base from "../../layouts/Base.astro";
-import { executiveOrders, meta } from "../../lib/db";
-import { fmtDate } from "../../lib/format";
+import { executiveOrders } from "../../lib/db";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const governors = executiveOrders();
 const total = governors.reduce((n, g) => n + g.years.reduce((m, y) => m + y.orders.length, 0), 0);
-const pulledOn = meta().imported_at?.slice(0, 10);
 const ARCHIVE = "https://docs.legis.wisconsin.gov/code/executive_orders";
 const count = (n: number) => `${n.toLocaleString()} ${n === 1 ? "order" : "orders"}`;
 ---
@@ -58,6 +57,6 @@ const count = (n: number) => `${n.toLocaleString()} ${n === 1 ? "order" : "order
   ))}
 
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
-    From the Legislature's <a href={ARCHIVE} class="underline">executive order archive</a>{pulledOn && `. Checked ${fmtDate(pulledOn)}`}.
+    From the Legislature's <a href={ARCHIVE} class="underline">executive order archive</a>. <CoverageNote source="executive-orders" sentence />.
   </p>
 </Base>

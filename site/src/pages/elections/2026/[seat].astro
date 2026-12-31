@@ -22,9 +22,10 @@ import {
   races2026, election2026For as electionFor, electionHistoryFor, lastMarginFor, personIdByName, ballotPhase,
   writeInPending, meta,
 } from "../../../lib/db";
-import { chamberName, fmtDate, partyWord, personSlug } from "../../../lib/format";
+import { chamberName, partyWord, personSlug } from "../../../lib/format";
 import { ballotStatus, electionStatus, mapsNote, raceSentenceHtml, seatOffice, writeInSentence } from "../../../lib/ballot";
 import { raceCard } from "../../../lib/share";
+import CoverageNote from "../../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return races2026().map((p) => ({
@@ -85,7 +86,6 @@ const marginLine = margin
     ? `In ${margin.year}${mapsNote(margin.year) ? `, on the ${mapsNote(margin.year)}` : ""}, the winner ran unopposed.`
     : `In ${margin.year}${mapsNote(margin.year) ? `, on the ${mapsNote(margin.year)}` : ""}, this seat was decided by ${margin.margin.toFixed(1)} points.`
   : "";
-const pulledOn = meta().imported_at?.slice(0, 10);
 // how each candidate got onto the ballot, said once per kind
 const howOn = (party: string | null) =>
   !general
@@ -227,7 +227,7 @@ const howOn = (party: string | null) =>
       <p class="text-fine text-granite">
         Candidates from the <a href="https://elections.wi.gov" class="underline">Wisconsin Elections Commission</a>'s
         ballot-access report{general && " and certified August 11 primary"}; past results from its certified
-        canvasses{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+        canvasses; <CoverageNote source="wec" />.
       </p>
     </div>
   </div>

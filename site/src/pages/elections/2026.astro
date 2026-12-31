@@ -13,9 +13,10 @@ import {
   races2026, election2026For as electionFor, personIdByName, statewideRaces, statewideHistory,
   lastMarginFor, statewideCountiesFor, ballotPhase, writeInPending, ballotMeasures, houseRaces, meta,
 } from "../../lib/db";
-import { fmtDate, partyWord, personSlug } from "../../lib/format";
+import { partyWord, personSlug } from "../../lib/format";
 import { esc } from "../../lib/html";
 import { electionStatus, ballotStatus, mapsNote, raceSentenceHtml, seatOffice, STATEWIDE_OFFICES, writeInSentence } from "../../lib/ballot";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const seats = races2026()
   .map((p) => ({
@@ -32,7 +33,6 @@ const general = ballotPhase() === "general";
 const phase = general ? "general" : "primary";
 const measures = ballotMeasures(2026);
 const house = houseRaces();
-const pulledOn = meta().imported_at?.slice(0, 10);
 
 // cycle-at-a-glance, straight arithmetic on WEC data: retirements, seats
 // with a single approved candidate so far, and seats that were close
@@ -388,7 +388,7 @@ const chambers = [
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     Candidates and ballot status from the <a href="https://elections.wi.gov" class="underline">Wisconsin Elections Commission</a>'s
     ballot-access report{general && " and certified August 11 primary"}; past results from its certified
-    canvasses{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+    canvasses; <CoverageNote source="wec" />.
   </p>
 
   <script>

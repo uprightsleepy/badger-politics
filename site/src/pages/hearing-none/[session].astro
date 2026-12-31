@@ -3,9 +3,10 @@ import { titleCase } from "../../lib/titleCase";
 /** One session's bills that died in committee without a public hearing
  * or a committee session, grouped where they died, with the chair. */
 import Base from "../../layouts/Base.astro";
-import { allCommittees, builtSessions, graveyardFor, graveyardBills, personIdByName, meta } from "../../lib/db";
+import { allCommittees, builtSessions, graveyardFor, graveyardBills, personIdByName } from "../../lib/db";
 import { neverHeard } from "../../lib/billRows";
-import { billSlug, committeeSlug, committeeTitle, fmtDate, personSlug, shortTitle } from "../../lib/format";
+import { billSlug, committeeSlug, committeeTitle, personSlug, shortTitle } from "../../lib/format";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return builtSessions().map((session) => ({
@@ -17,7 +18,6 @@ const { session } = Astro.props;
 const committees = graveyardFor(session.id);
 const h = neverHeard(session.id);
 const total = h.bills + h.resolutions;
-const pulledOn = meta().imported_at?.slice(0, 10);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 // committee pages, by name and chamber, for linking where one exists
@@ -101,7 +101,7 @@ const sessionName = (session.name ?? session.id).replace(/ Regular Session$/, " 
 
   <p class="mt-10 max-w-[47.5rem] text-fine text-granite">
     From each bill's official history at the
-    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>, <CoverageNote source="legislature" />.
     The committee and chair are where the bill sat when the session ended.
   </p>
 </Base>

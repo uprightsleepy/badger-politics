@@ -5,8 +5,9 @@ import ArchiveSessions from "./ArchiveSessions.astro";
 import { PER_PAGE, pageBounds, pageCount } from "../lib/paging";
 import FilterBar from "../components/FilterBar.astro";
 import BillLine from "../components/BillLine.astro";
-import { lawsFor, lawBienniums, meta } from "../lib/db";
+import { lawsFor, lawBienniums } from "../lib/db";
 import { billSlug, chamberName, fmtDate } from "../lib/format";
+import CoverageNote from "./CoverageNote.astro";
 
 interface Props { biennium: number; page?: number }
 const { biennium, page = 1 } = Astro.props;
@@ -15,7 +16,6 @@ const pages = pageCount(laws.length);
 const {first, last} = pageBounds(page, laws.length);
 const href = (p: number) => p === 1 ? `/laws/${biennium}/` : `/laws/${biennium}/page/${p}/`;
 const partials = laws.filter((l) => l.partial).length;
-const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 
 <Base
@@ -75,7 +75,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
 
   <p class="mt-10 max-w-[47.5rem] text-fine text-granite">
     Act numbers and signing dates come word for word from each bill's history at the
-    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>, <CoverageNote source="legislature" />.
   </p>
 
   <script>

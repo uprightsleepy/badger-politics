@@ -5,10 +5,10 @@ import Base from "../../layouts/Base.astro";
 import BillLine from "../../components/BillLine.astro";
 import ArchiveSessions from "../../components/ArchiveSessions.astro";
 
-import { vetoTracker, vetoMessageUrl, meta } from "../../lib/db";
+import { vetoTracker, vetoMessageUrl } from "../../lib/db";
 import { billSlug, chamberName, fmtDate } from "../../lib/format";
+import CoverageNote from "../../components/CoverageNote.astro";
 const bienniums = vetoTracker();
-const pulledOn = meta().imported_at?.slice(0, 10);
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const SHOWN = 5;
 const newest = bienniums[0];
@@ -107,7 +107,7 @@ const newest = bienniums[0];
 
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     From each bill's official history at the
-    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+    {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>, <CoverageNote source="legislature" />.
     {" "}<a href="/governors-desk/" class="underline">Everything the governor decided this session</a>
   </p>
 </Base>

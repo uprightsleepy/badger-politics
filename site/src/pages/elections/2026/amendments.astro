@@ -3,13 +3,13 @@
  * the exact ballot wording, the constitution's text as changed, and the
  * two Legislatures' votes that put each question there. */
 import Base from "../../../layouts/Base.astro";
-import { ballotMeasures, referendumResults, votesFor, meta } from "../../../lib/db";
+import { ballotMeasures, referendumResults, votesFor } from "../../../lib/db";
 import { pctOf, questionSubject } from "../../../lib/ballot";
 import { billSlug, chamberName, fmtDate } from "../../../lib/format";
 import { safeHref } from "../../../lib/html";
+import CoverageNote from "../../../components/CoverageNote.astro";
 
 const measures = ballotMeasures(2026);
-const pulledOn = meta().imported_at?.slice(0, 10);
 const enrolledUrl = (sessionId: string, identifier: string) =>
   `https://docs.legis.wisconsin.gov/${sessionId}/related/enrolled/${billSlug(identifier)}`;
 // journal-sourced records are committee reports; everything else is a floor vote
@@ -185,7 +185,7 @@ const electionName = { spring: "spring election", primary: "August partisan prim
     <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
       Ballot wording from the Wisconsin Elections Commission's
       {" "}<a href={safeHref(measures[0].notice_url)} class="underline">referendum notice</a>; text and votes from the
-      {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+      {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a>; <CoverageNote source="wec" />.
     </p>
   )}
 </Base>
