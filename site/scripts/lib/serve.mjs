@@ -12,7 +12,7 @@ export const DIST = fileURLToPath(new URL("../../dist", import.meta.url));
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".geojson": "application/json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".wasm": "application/wasm", ".pf_meta": "application/octet-stream",
+  ".png": "image/png", ".webp": "image/webp", ".wasm": "application/wasm", ".pf_meta": "application/octet-stream",
   ".pf_index": "application/octet-stream", ".pf_fragment": "application/octet-stream" };
 
 export const serveDist = async (port) => {
