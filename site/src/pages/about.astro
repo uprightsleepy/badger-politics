@@ -99,8 +99,8 @@ const checkRun = integrityChecks();
               {coverage().map((s) => (
                 <tr class="border-b border-rule align-top">
                   <th scope="row" class="py-2 pr-3 font-normal">
-                    <a href={s.url} class="underline">{s.name}</a>
-                    {" "}<a href={s.anchor} class="text-fine underline">method</a>
+                    <a href={s.url} class="inline-block min-h-6 underline">{s.name}</a>
+                    <a href={s.anchor} class="block min-h-6 text-fine underline">How we handle it</a>
                   </th>
                   <td class="py-2 pr-3">{s.holds}{s.stateNote && <> <span class="text-granite">{s.stateNote}</span></>}</td>
                   <td class="py-2 pr-3 whitespace-nowrap">
