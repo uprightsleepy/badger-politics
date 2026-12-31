@@ -10,7 +10,7 @@ const page = await browser.newPage();
 await page.setCacheEnabled(false);
 await blockThirdPartyAssets(page, base);
 const representatives = JSON.parse(await readFile(new URL("../dist/data/reps.json", import.meta.url), "utf8"));
-const senators = Object.values(representatives.senate);
+const senators = Object.entries(representatives.senate).map(([district, s]) => ({...s, seat: `senate-${district}`}));
 assert.equal(senators.length, 33);
 const timings = [];
 const loaded = async (src) => {
@@ -29,10 +29,19 @@ try {
   }
   const hutton = senators.find(s => s.slug === "rob-hutton");
   assert.ok(hutton);
-  for (const path of ["/districts/senate-5/", "/elections/2026/senate-5/", "/embed/legislators/rob-hutton/"]) {
+  for (const path of ["/districts/senate-5/", "/embed/legislators/rob-hutton/"]) {
     assert.equal((await page.goto(base + path, {waitUntil:"domcontentloaded"})).status(), 200);
     await loaded(hutton.image);
   }
+  // A race page shows its incumbent only once they are confirmed on the ballot, so find one that does.
+  const onBallot = [];
+  for (const senator of senators) {
+    const html = await readFile(new URL(`../dist/elections/2026/${senator.seat}/index.html`, import.meta.url), "utf8").catch(() => "");
+    if (html.includes(`src="${senator.image}"`)) onBallot.push(senator);
+  }
+  assert.ok(onBallot.length > 0, "no 2026 senate race page shows an incumbent portrait");
+  assert.equal((await page.goto(`${base}/elections/2026/${onBallot[0].seat}/`, {waitUntil:"domcontentloaded"})).status(), 200);
+  await loaded(onBallot[0].image);
   await page.setJavaScriptEnabled(true);
   await page.goto(base + "/", {waitUntil:"domcontentloaded"});
   await page.evaluate(() => localStorage.setItem("bp-district", JSON.stringify({ad:14,sd:5})));
