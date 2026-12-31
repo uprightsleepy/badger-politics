@@ -16,6 +16,7 @@ import Database from "better-sqlite3";
 import { DIST } from "./lib/serve.mjs";
 import { verifySitemap } from "./lib/seo.mjs";
 import { billSitemapDates } from "../src/lib/db.ts";
+import { coverage, integrityChecks } from "../src/lib/coverage.ts";
 
 const DB_PATH = process.env.WI_DATABASE_PATH ?? fileURLToPath(new URL("../../data/wi.sqlite", import.meta.url));
 const db = new Database(DB_PATH, { readonly: true });
@@ -310,6 +311,35 @@ if (!missingPages) pass("landing pages present");
     }
   }
   if (!bad) pass("pagefind ignore attributes valid");
+}
+
+// --- About carries the live coverage table and the recorded check results -
+{
+  // Astro escapes apostrophes and quotes in text; compare against the plain strings
+  const about = (await readFile(join(DIST, "about/index.html"), "utf-8").catch(() => ""))
+    .replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const missing = coverage().map((s) => s.name).filter((n) => !about.includes(n));
+  if (!about.includes('id="coverage"')) fail("about: coverage subsection missing");
+  if (missing.length) fail(`about: coverage table lacks ${missing.join(", ")}`);
+  const run = integrityChecks();
+  const unlisted = run ? run.checks.filter((c) => !about.includes(c.label)).map((c) => c.name) : [];
+  if (unlisted.length) fail(`about: check results lack ${unlisted.join(", ")}`);
+  if (!run) fail("about: integrity_checks not recorded in meta; run importer.checks on this database before building");
+  if (!missing.length && !unlisted.length && run) pass(`about: ${coverage().length} sources and ${run.checks.length} check results listed`);
+  if (!(await exists("data/coverage.json"))) fail("data/coverage.json missing");
+}
+
+// --- the build time is never called a check ------------------------------
+{
+  const [bill] = (await subdirs("bills", "2025")) ?? [];
+  let bad = 0;
+  for (const p of ["index.html", "about/index.html", "money/index.html", "committees/index.html",
+    "federal/index.html", "elections/2026/index.html", "districts/senate-5/index.html",
+    "governors-desk/index.html", ...(bill ? [`bills/2025/${bill}/index.html`] : [])]) {
+    const html = await readFile(join(DIST, p), "utf-8").catch(() => "");
+    if (/last checked|, checked [A-Z][a-z]{2} \d/.test(html)) { fail(`${p}: calls the build time a check`); bad++; }
+  }
+  if (!bad) pass("no page calls the build time a source check");
 }
 
 // --- the disclaimer is a hard rule, so assert it shipped -------------------
