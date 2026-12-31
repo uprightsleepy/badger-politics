@@ -171,6 +171,8 @@ jobs:
       stage: federal
       collection_only: ${{ needs.community.outputs.complete != 'true' }}
       resume_run: ${{ needs.policies.outputs.run_id }}
+    secrets:
+      COURTLISTENER_TOKEN: ${{ secrets.COURTLISTENER_TOKEN }}
 
   import:
     needs: [federal, policies]
@@ -182,6 +184,8 @@ jobs:
     with:
       stage: import
       resume_run: ${{ needs.policies.outputs.run_id }}
+    secrets:
+      CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
 
   enrich:
     needs: [import, policies]

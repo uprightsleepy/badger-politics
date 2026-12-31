@@ -172,13 +172,12 @@ def import_database(root, finance, provenance, history, output, *, baseline=None
     db.parent.mkdir()
     (db.parent / ".bill_counts.json").write_text(json.dumps(finance["bill_counts"]),
                                                 encoding="utf-8")
-    steps = commands("import", root, "2026", finance) + commands("enrich", root, "2026", finance)
+    offline = {**finance, "offline_build": True}
+    steps = commands("import", root, "2026", offline) + commands("enrich", root, "2026", offline)
     if steps[-1][0] != "importer.checks":
         raise ValueError("Missing final integrity checks")
     for command in steps:
         name = command[0]
-        if name in ("scraper.fetch_wec", "scraper.fetch_wec_results"):
-            continue  # already collected and verified
         if not name.startswith("importer."):
             raise ValueError(f"Unexpected offline command {name}")
         print(f"Running {name}", flush=True)

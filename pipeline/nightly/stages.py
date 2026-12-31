@@ -123,7 +123,10 @@ def commands(stage: str, root: Path, cycle: str, context: dict) -> list[list[str
                    ["importer.import_federal", "_data/federal", db],
                    ["importer.federal_finance", "_data/federal", db],
                    ["importer.court_challenges", "_data/federal/court-dockets.json", db],
-                   ["importer.import_local", "_data/local", db]],
+                   ["importer.import_local", "_data/local", db],
+                   # pinned ACS release, committed; fetches only when the pin moves
+                   ["scraper.fetch_census"],
+                   ["importer.import_census", db]],
         "enrich": [["importer.enrich_lrb", db], ["importer.enrich_companions", db],
                    # enrolled resolution pages share the LRB page cache
                    ["importer.import_amendments", db, "--cycle", cycle],
@@ -138,7 +141,8 @@ def commands(stage: str, root: Path, cycle: str, context: dict) -> list[list[str
         next(cmd for cmd in selected if cmd[0] == "importer.elections").extend(
             ["--candidate-cycle", cycle])
     if context.get("offline_build"):
-        # WEC files already belong to the verified adopted source bundle.
+        # WEC files already belong to the verified adopted source bundle; the ACS
+        # release is committed.
         selected = [cmd for cmd in selected if cmd[0] not in
-                    ("scraper.fetch_wec", "scraper.fetch_wec_results")]
+                    ("scraper.fetch_wec", "scraper.fetch_wec_results", "scraper.fetch_census")]
     return selected
