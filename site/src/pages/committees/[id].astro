@@ -5,13 +5,14 @@ import SectionLinks from "../../components/SectionLinks.astro";
 import Base from "../../layouts/Base.astro";
 import FollowButton from "../../components/FollowButton.astro";
 import { existsSync } from "node:fs";
-import { allCommittees, committeeFor, hearingsBegin, meta } from "../../lib/db";
+import { allCommittees, committeeFor, hearingsBegin } from "../../lib/db";
 import {
   committeeChamber, committeeSlug, committeeTitle, personSlug, fmtDate, fmtTime, chamberName,
   partyWord, sessionPlainName,
 } from "../../lib/format";
 import { safeHref } from "../../lib/html";
 import { wisconsinToday } from "../../lib/today";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   // the directory row already carries this page's headline counts
@@ -43,7 +44,6 @@ const n = (x: number) => x.toLocaleString();
 const plural = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? one : many}`;
 const seat = (m: (typeof members)[number]) =>
   m.chamber && m.district != null ? `${chamberName(m.chamber)} District ${m.district}` : "";
-const pulledOn = meta().imported_at?.slice(0, 10);
 // hearing records begin later than the bill records: say from when
 const since = hearingsBegin();
 const sinceText = since
@@ -171,7 +171,7 @@ const chairName = (m: (typeof members)[number]) =>
 
       <p class="text-fine text-granite">
         From the <a href="https://docs.legis.wisconsin.gov/committees" class="underline">Legislature's committee pages</a>
-        and hearing notices{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+        and hearing notices, <CoverageNote source="legislature" />.
       </p>
     </div>
   </div>

@@ -1,8 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 import FilterBar from "../../components/FilterBar.astro";
-import { allCommittees, committeeFor, hearingsBegin, meta } from "../../lib/db";
+import { allCommittees, committeeFor, hearingsBegin } from "../../lib/db";
 import { committeeChamber, committeeSlug, committeeTitle, personSlug, fmtDate } from "../../lib/format";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const committees = allCommittees();
 const chamberKey = (c: string | null) => (c == null ? "joint" : c);
@@ -13,7 +14,6 @@ const facets = [
 ].map((f) => ({ ...f, count: committees.filter((c) => chamberKey(c.chamber) === f.key).length }));
 const n = (x: number) => x.toLocaleString();
 const plural = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? one : many}`;
-const pulledOn = meta().imported_at?.slice(0, 10);
 // hearing records begin later than the bill records: say from when
 const since = hearingsBegin();
 const sinceText = since
@@ -96,7 +96,7 @@ const chairsOf = (id: string) => committeeFor(id).members.filter((m) => /^(co-)?
 
   <p class="mt-8 text-fine text-granite">
     From the <a href="https://docs.legis.wisconsin.gov/committees" class="underline">Legislature's committee pages</a>
-    and hearing notices{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+    and hearing notices, <CoverageNote source="legislature" />.
   </p>
 
   <script>

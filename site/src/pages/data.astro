@@ -11,7 +11,8 @@ const m = meta();
 const pulledOn = m.imported_at?.slice(0, 10);
 
 const api: [string, string][] = [
-  ["/api/v1/meta.json", "When the records were last checked, and the newest recorded action."],
+  ["/api/v1/meta.json", "When the database was built, the newest recorded action, and the recorded integrity check results."],
+  ["/data/coverage.json", "Every source behind the site with the date its records run through, its row count and state, plus the check results."],
   ["/api/v1/sessions.json", "Every session on record."],
   ["/api/v1/bills/2025/index.json", "Every bill in one session, briefly. Swap 2025 for any session."],
   ["/api/v1/bills/2025/ab656.json", "One bill with its sponsors, every action, its roll calls, and links to every version, amendment and document on the Legislature's site. The name matches the bill page's address."],
@@ -71,6 +72,7 @@ const downloads: [string, string][] = [
     <p class="sm:text-lead">
       The public API, feeds and downloads need no key or sign-up. Coverage and exclusions are documented below. This website’s database was built{pulledOn && <> <strong>{fmtDate(pulledOn)}</strong></>}.
       {m.data_through && <> The Legislature's newest recorded action is from <strong>{fmtDate(m.data_through)}</strong>.</>}
+      {" "}<a href="/about/#coverage" class="underline">What each source covers</a>.
     </p>
     <SectionLinks items={[{id:"api-heading",label:"API"},{id:"feeds-heading",label:"Feeds"},{id:"calendars-heading",label:"Calendars"},{id:"bulk-heading",label:"Downloads"},{id:"left-out-heading",label:"Exclusions"},{id:"method-heading",label:"Methodology"}]} />
     <p class="rounded-xl border border-rule bg-lake-fog p-3 text-small">Website, API and downloadable snapshots can have different dates. Check <a class="underline" href="/api/v1/meta.json">API metadata</a> for its coverage, and the release date and README beside each download. A website update does not publish a new bulk snapshot.</p>

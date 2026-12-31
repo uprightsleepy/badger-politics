@@ -1,7 +1,7 @@
 """Static JSON API tree: /api/v1/... pre-generated at build time.
 
 Layout (all CDN-served static files):
-  /api/v1/meta.json                      freshness + session stats
+  /api/v1/meta.json                      freshness, session stats, recorded check results
   /api/v1/sessions.json
   /api/v1/bills/{session}/index.json     light per-session bill index
   /api/v1/bills/{session}/{ab656}.json   full bill + sponsors + actions + votes

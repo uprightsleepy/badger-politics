@@ -4,14 +4,13 @@
  * Commission's certified canvasses, each linked to its official file. */
 import Base from "../../layouts/Base.astro";
 import ElectionResult from "../../components/ElectionResult.astro";
-import { judicialRaces, meta, referendumResults } from "../../lib/db";
-import { fmtDate } from "../../lib/format";
+import { judicialRaces, referendumResults } from "../../lib/db";
 import { safeHref } from "../../lib/html";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const races = judicialRaces();
 const years = [...new Set(races.map((r) => r.year))];
 const first = years.at(-1);
-const pulledOn = meta().imported_at?.slice(0, 10);
 const raceTitle = (r: (typeof races)[number]) =>
   r.district == null ? "Supreme Court" : `Court of Appeals, District ${r.district}`;
 ---
@@ -81,7 +80,7 @@ const raceTitle = (r: (typeof races)[number]) =>
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     Results from the
     {" "}<a href="https://elections.wi.gov/elections/election-results" class="underline">Wisconsin Elections Commission</a>,
-    summed from its ward-by-ward canvass and checked against its certified totals{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+    summed from its ward-by-ward canvass and checked against its certified totals; <CoverageNote source="wec" />.
     {referendumResults().length > 0 && <>
       {" "}Statewide referendum results are with the <a href="/elections/2026/amendments/#past-questions" class="underline">constitutional amendments</a>.
     </>}

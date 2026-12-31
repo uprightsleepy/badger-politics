@@ -2,15 +2,15 @@
 /** Wisconsin's members of Congress: each one's party, how often they
  * miss votes, and their latest roll calls, from official records. */
 import Base from "../../layouts/Base.astro";
-import { federalMembers, federalVoteKey, federalVotesFor, federalCongressStats, federalLatestVoteDate, meta } from "../../lib/db";
+import { federalMembers, federalVoteKey, federalVotesFor, federalCongressStats, federalLatestVoteDate } from "../../lib/db";
 import { fmtDate, partyWord } from "../../lib/format";
 import { castWords, congressLabel, longDate, ordinal } from "../../lib/federal";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const members = federalMembers();
 const senators = members.filter((m) => m.chamber === "senate");
 const house = members.filter((m) => m.chamber === "house");
 const latest = federalLatestVoteDate();
-const pulledOn = meta().imported_at?.slice(0, 10);
 const current = (m: (typeof members)[number]) => federalCongressStats(federalVoteKey(m))[0];
 const pct = (n: number, of: number) => (of ? `${((n / of) * 100).toFixed(1)}%` : "0%");
 ---
@@ -102,6 +102,6 @@ const pct = (n: number, of: number) => (of ? `${((n / of) * 100).toFixed(1)}%` :
 
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     Roll calls from the <a href="https://www.senate.gov/legislative/votes_new.htm" class="underline">U.S. Senate</a> and the
-    {" "}<a href="https://clerk.house.gov/Votes" class="underline">U.S. House Clerk</a>{latest && `, the latest from ${fmtDate(latest)}`}{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+    {" "}<a href="https://clerk.house.gov/Votes" class="underline">U.S. House Clerk</a>{latest && `, the latest from ${fmtDate(latest)}`}; <CoverageNote source="congress" />.
   </p>
 </Base>

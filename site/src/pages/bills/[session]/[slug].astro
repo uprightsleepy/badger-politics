@@ -35,6 +35,7 @@ import JsonLd from "../../../components/JsonLd.astro";
 import { linkifyAction } from "../../../lib/actionLinks";
 import { LEGISCAN_LICENSE_URL, isLegiscan, legiscanBillUrl } from "../../../lib/legiscan";
 import { billCard } from "../../../lib/share";
+import CoverageNote from "../../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return builtSessions().flatMap((session) =>
@@ -193,7 +194,6 @@ if (fiscalEstimates.length) terms.push("fiscal-estimate");
 if (votes.length) terms.push("roll-call");
 const usedTerms = [...new Set(terms)];
 const hasSuspension = votes.some((v) => /suspend/i.test(v.motion ?? ""));
-const pulledOn = meta().imported_at?.slice(0, 10);
 // a bill whose record came from LegiScan says so wherever it quotes that
 // record, and credits it at the foot (lib/legiscan)
 const fromLegiscan = isLegiscan(bill);
@@ -519,13 +519,13 @@ const share = billCard(bill, sessionName);
       {fromLegiscan ? (
         <p class="text-fine text-granite">
           This bill's record comes from <a href={legiscanUrl} class="underline">LegiScan</a>, used under the
-          {" "}<a href={LEGISCAN_LICENSE_URL} class="underline">Creative Commons Attribution 4.0 license</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+          {" "}<a href={LEGISCAN_LICENSE_URL} class="underline">Creative Commons Attribution 4.0 license</a>, <CoverageNote source="legiscan" />.
           We retell its history in plain words; the record itself is above, word for word.{" "}
           <a href={legiscanUrl} class="underline">See this bill on LegiScan</a>
         </p>
       ) : (
         <p class="text-fine text-granite">
-          From the Wisconsin Legislature's official record{pulledOn && `, checked ${fmtDate(pulledOn)}`}.{" "}
+          From the Wisconsin Legislature's official record, <CoverageNote source="legislature" />.{" "}
           <a href={bill.text_url ?? "https://docs.legis.wisconsin.gov"} class="underline">See the source</a>
         </p>
       )}

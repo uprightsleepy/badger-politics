@@ -61,8 +61,12 @@ These gates apply to releases; the inactive `deploy.yml` also implements them. E
    against the database it was built from: every session present, one page
    per bill, per legislator and per roll call, a search index at least as
    large as the bill count, the landing pages present, and the independence
-   disclaimer on the homepage. It derives its expectations from the data,
-   so it never needs updating when the counts change.
+   disclaimer on the homepage, plus the About page's coverage table and the
+   recorded integrity-check results. It derives its expectations from the
+   data, so it never needs updating when the counts change. The check results
+   come from `meta.integrity_checks`, which `importer.checks` writes on every
+   run, so a release database must have had the checks run against it before
+   the build or preflight fails.
 3. **Site verification** — `links`, `responsive`, `a11y`, `verify`. `links`
    also fails a page whose share image (`og:image`) was not rendered: the
    build lists per-page cards in `/og/cards.json` and

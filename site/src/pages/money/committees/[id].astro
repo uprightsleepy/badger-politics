@@ -4,8 +4,8 @@ import OrgLogo from "../../../components/OrgLogo.astro";
 import MoneyFilters from "../../../components/MoneyFilters.astro";
 import DonorMoneyView from "../../../components/DonorMoneyView.astro";
 import { moneyViews } from "../../../lib/money-periods";
-import { donorCommittees, cfTypeOf, meta } from "../../../lib/db";
-import { fmtDate } from "../../../lib/format";
+import { donorCommittees, cfTypeOf } from "../../../lib/db";
+import CoverageNote from "../../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return donorCommittees().map((c) => ({
@@ -15,7 +15,6 @@ export function getStaticPaths() {
 }
 const { committee } = Astro.props;
 const kind = cfTypeOf(committee.entityId);
-const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 
 <Base
@@ -54,7 +53,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
 
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     From the <a href="https://cfis.wi.gov" class="underline">Wisconsin Ethics Commission's campaign finance system</a>,
-    where this committee is filer ID {committee.entityId}{pulledOn && `; checked ${fmtDate(pulledOn)}`}.
+    where this committee is filer ID {committee.entityId}; <CoverageNote source="cfis" />.
     {" "}<a href="/about/#money" class="underline">Full methodology</a>
   </p>
 </Base>

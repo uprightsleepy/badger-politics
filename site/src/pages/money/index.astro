@@ -4,15 +4,14 @@ import MoneyView from "../../components/MoneyView.astro";
 import MoneyFilters from "../../components/MoneyFilters.astro";
 import StateCampaignMoney from "../../components/StateCampaignMoney.astro";
 import campaigns from "../../../../pipeline/importer/state_campaigns.json";
-import { meta, moneyOverview, stateCampaignMoney } from "../../lib/db";
-import { fmtDate } from "../../lib/format";
+import { moneyOverview, stateCampaignMoney } from "../../lib/db";
 import { currentMoneyCycle, moneyPeriods, moneyViews } from "../../lib/money-periods";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const all = moneyOverview({ inOffice: 0 });
 const governors = campaigns.filter((c) => c.office === "Wisconsin governor").map(stateCampaignMoney);
 const periods = moneyPeriods();
 const current = String(currentMoneyCycle());
-const pulledOn = meta().imported_at?.slice(0, 10);
 ---
 <Base
   title="Campaign Money"
@@ -93,7 +92,7 @@ const pulledOn = meta().imported_at?.slice(0, 10);
     Reported receipts include loans, transfers, refunds and in-kind support; they don't show cash on hand.
     Our history starts no earlier than July 2008 and may have gaps. Committee donors are grouped by the
     Commission's entity ID; individual donors are counted together. From the
-    {" "}<a href="https://campaignfinance.wi.gov" class="underline">Wisconsin Ethics Commission</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+    {" "}<a href="https://campaignfinance.wi.gov" class="underline">Wisconsin Ethics Commission</a>, <CoverageNote source="cfis" />.
     {" "}<a href="/about/#money" class="underline">Full methodology</a>
   </p>
   </section>

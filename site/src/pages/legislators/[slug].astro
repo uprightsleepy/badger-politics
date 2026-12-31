@@ -50,6 +50,7 @@ import {
   sessionPlainName,
   STATUS_PLAIN,
 } from "../../lib/format";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 export function getStaticPaths() {
   return people().map((p) => ({
@@ -85,7 +86,6 @@ const history = sitting ? electionHistoryFor(person.chamber, person.district) : 
 const surname = person.name.split(" ").pop()!.toLowerCase();
 const sessionNames = new Map(allSessions().map((s) => [s.id, s.name ?? s.id]));
 const sessionLabel = (id: string) => sessionPlainName(id, sessionNames.get(id) ?? id);
-const pulledOn = meta().imported_at?.slice(0, 10);
 
 // the same plain questions, in the same words, as the My reps cards
 const general =
@@ -703,7 +703,7 @@ const ledSentence =
       <p class="text-fine text-granite">
         From the official records of the
         {" "}<a href="https://docs.legis.wisconsin.gov" class="underline">Wisconsin Legislature</a> and the
-        {" "}<a href="https://ethics.wi.gov" class="underline">Wisconsin Ethics Commission</a>{pulledOn && `, checked ${fmtDate(pulledOn)}`}.
+        {" "}<a href="https://ethics.wi.gov" class="underline">Wisconsin Ethics Commission</a>, <CoverageNote source="cfis" />.
       </p>
     </div>
 

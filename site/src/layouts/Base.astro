@@ -69,9 +69,6 @@ const imageUrl = new URL(image, Astro.site).href;
 // than letting it be truncated to "· Badger Poli…".
 const fullTitle = title.length > 42 ? title : `${title} · Badger Politics`;
 const dataThrough = meta().data_through;
-// two different freshness facts: the newest action the Legislature has
-// recorded, and when we last pulled the records to look
-const pulledOn = meta().imported_at?.slice(0, 10);
 const retainedFinance = meta().finance_retained_as_of;
 const NAV_GROUPS: { label: string; items: [string, string][] }[] = [
   {
@@ -297,7 +294,8 @@ const mainClass =
           Badger Politics is an independent project, not affiliated with the State of Wisconsin.
         </p>
         <p class="max-w-[45rem]">
-          Built from the Wisconsin Legislature's official records{pulledOn && <span>, last checked <strong class="font-semibold text-spruce">{fmtDate(pulledOn)}</strong></span>}{dataThrough && <span>. The newest action they record is from <strong class="font-semibold text-spruce">{fmtDate(dataThrough)}</strong></span>}.
+          Built from the Wisconsin Legislature's official records{dataThrough && <span>. The newest action they record is from <strong class="font-semibold text-spruce">{fmtDate(dataThrough)}</strong></span>}.
+          What each source covers, and the checks this database passed: <a href="/about/#coverage" class="underline">coverage</a>.
           Every page links to the <a href="https://docs.legis.wisconsin.gov" class="underline">official source</a> so you can check our work.
           {usesLegiscan() && (
             <>Some records come from <a href={LEGISCAN_WI_URL} class="underline">LegiScan</a>, used under the <a href={LEGISCAN_LICENSE_URL} class="underline">CC BY 4.0 license</a>, and each one says so on its page. </>

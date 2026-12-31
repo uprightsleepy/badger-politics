@@ -6,13 +6,13 @@ import { titleCase } from "../../lib/titleCase";
 import Base from "../../layouts/Base.astro";
 import BillLine from "../../components/BillLine.astro";
 import MoreRows from "../../components/MoreRows.astro";
-import { governorsDesk, governorInfo, lawsFor, vetoTracker, meta } from "../../lib/db";
+import { governorsDesk, governorInfo, lawsFor, vetoTracker } from "../../lib/db";
 import { billSlug, chamberName, fmtDate, partyWord } from "../../lib/format";
 import { safeHref } from "../../lib/html";
+import CoverageNote from "../../components/CoverageNote.astro";
 
 const desk = governorsDesk();
 const gov = governorInfo();
-const pulledOn = meta().imported_at?.slice(0, 10);
 const pct = (votes: number, total: number) =>
   total > 0 ? `${((votes / total) * 100).toFixed(1)}%` : null;
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -163,6 +163,6 @@ const runnerUp = gov?.lastElection?.runnerUp;
   <p class="mt-12 max-w-[47.5rem] text-fine text-granite">
     From each bill's <a href="https://docs.legis.wisconsin.gov" class="underline">official history</a>, linked on
     every bill page; the governor's election result is the Wisconsin Elections Commission's certified
-    canvass{pulledOn && `. Checked ${fmtDate(pulledOn)}`}.
+    canvass. <CoverageNote source="legislature" sentence />.
   </p>
 </Base>

@@ -1,0 +1,12 @@
+---
+/** The date a source's own records run through, never the build time. */
+import { shownThrough, sourceById } from "../lib/coverage";
+
+interface Props { source: string; sentence?: boolean }
+const { source, sentence = false } = Astro.props;
+const s = sourceById(source);
+const shown = s ? shownThrough(s) : null;
+const label = s ? (sentence ? s.throughLabel : s.throughLabel.charAt(0).toLowerCase() + s.throughLabel.slice(1)) : "";
+---
+
+{shown && <>{label} {shown} (<a href="/about/#coverage" class="underline">coverage</a>)</>}
