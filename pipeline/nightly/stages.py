@@ -141,7 +141,8 @@ def commands(stage: str, root: Path, cycle: str, context: dict) -> list[list[str
         next(cmd for cmd in selected if cmd[0] == "importer.elections").extend(
             ["--candidate-cycle", cycle])
     if context.get("offline_build"):
-        # WEC files already belong to the verified adopted source bundle.
+        # WEC files already belong to the verified adopted source bundle; the ACS
+        # release is committed.
         selected = [cmd for cmd in selected if cmd[0] not in
-                    ("scraper.fetch_wec", "scraper.fetch_wec_results")]
+                    ("scraper.fetch_wec", "scraper.fetch_wec_results", "scraper.fetch_census")]
     return selected
