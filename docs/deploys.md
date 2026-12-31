@@ -198,5 +198,7 @@ application file hash. It does not rebuild. The two Firebase-generated initializ
 files are project-specific and excluded from the application comparison. Filtered
 bulk downloads are retained with checksums in the same private candidate and handed
 to the existing publication job only after production verification. Candidates expire
-after seven days; Hosting rollback versions are unaffected. Candidate storage IAM
+after seven days, and promotion requires that `main` still points at the
+candidate's revision, so any later push needs a fresh dev run first; Hosting
+rollback versions are unaffected. Candidate storage IAM
 and lifecycle changes require a separate infrastructure review/application.

@@ -53,6 +53,11 @@ else
 fi
 
 "$venv/bin/ruff" check .
+if [[ $1 == --ci ]]; then
+  # Known advisories against the locked dependency sets; the registry is the only network use.
+  uv export --frozen --no-emit-project --format requirements-txt > "$work/requirements.txt"
+  "$venv/bin/pip-audit" --no-deps --disable-pip --strict -r "$work/requirements.txt"
+fi
 # Fixture stores must not inherit the real Docker worker's ownership registration.
 env -u BADGER_LOCAL_WORKER "$python" -m pytest -q
 "$python" check_workflows.py ../.github/workflows
@@ -67,6 +72,7 @@ if [[ $1 == --ci ]]; then
   (cd ../infra && tofu init -backend=false && tofu validate && tofu fmt -check -recursive)
   cd ../site
   npm ci --ignore-scripts
+  npm audit --package-lock-only --ignore-scripts --audit-level=moderate
   npm rebuild better-sqlite3 --build-from-source
   ASTRO_TELEMETRY_DISABLED=1 node_modules/.bin/astro check --minimumSeverity error
   for script in scripts/*.mjs scripts/lib/*.mjs scripts/tests/*.mjs; do node --check "$script"; done

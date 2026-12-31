@@ -297,7 +297,7 @@ const FIELD =
             .join(""));
       state.count += good.length;
       if (!box.children.length) box.innerHTML = `<div class="px-1 py-3">
-             <p>Nothing matches “${q.replace(/[<>&]/g, "")}”${anyFilter ? " with these filters" : ""}.</p>
+             <p>Nothing matches “${esc(q)}”${anyFilter ? " with these filters" : ""}.</p>
              <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
                ${anyFilter ? '<button type="button" data-clear-filters class="min-h-11 font-bold text-lake underline">Clear filters</button>' : ""}
                <a href="/my-reps/" class="underline">Find your lawmakers</a>
