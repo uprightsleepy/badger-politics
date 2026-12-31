@@ -1,0 +1,50 @@
+---
+import Base from "../layouts/Base.astro";
+import FilingList from "./FilingList.astro";
+import Pager from "./Pager.astro";
+import { independentExpenditures, meta } from "../lib/db";
+import { FILING_PAGE_SIZE, filingPageHref } from "../lib/spending";
+import { pageCount, pageBounds } from "../lib/paging";
+import { fmtDate } from "../lib/format";
+interface Props { page?: number }
+const { page = 1 } = Astro.props;
+const filings = independentExpenditures(100000);
+const pages = pageCount(filings.length, FILING_PAGE_SIZE);
+const { first, last } = pageBounds(page, filings.length, FILING_PAGE_SIZE);
+const pulledOn = meta().imported_at?.slice(0, 10);
+const input = "mt-1 min-h-11 w-full min-w-0 rounded-lg border-2 border-edge bg-white px-3 text-body";
+---
+<Base title={`Outside Spending on Wisconsin Candidates${page > 1 ? ` — Page ${page}` : ""}`} description="Independent-expenditure filings, with exact amounts, transaction IDs and official reports. Search all filings by candidate, group, date or stance." breadcrumbs={[{name:"Money",url:"/money/"}]} layout="wide">
+  <header class="max-w-[47.5rem]">
+    <a href="/money/" class="text-small underline">Campaign Money</a>
+    <h1 class="t-display mt-2">Outside Spending, Filing by Filing</h1>
+    <p class="mt-3 sm:text-lead">Spending reported by groups outside a candidate’s own committee. Each record shows who spent, the campaign named, who was paid, and the original report.</p>
+    <p class="mt-2 text-small text-granite">These are individual filings, not a combined spending total. Reports can overlap or be amended. “Supporting” and “Opposing” describe the filer’s stated position, not the candidate’s approval.</p>
+    <p id="conduits-heading" class="mt-3 scroll-mt-4 text-small"><a class="underline" href="/money/independent/conduits/">Money Passed Through Conduits →</a></p>
+  </header>
+  <form id="filing-search" class="my-6 max-w-[60rem] rounded-xl border border-rule bg-lake-fog p-4" data-page={page} data-total={filings.length} role="search" aria-label="Search all outside-spending filings" hidden>
+    <label class="block font-bold" for="filing-filter">Find a Filing Across All {filings.length.toLocaleString()} Records</label>
+    <input class={input} type="search" id="filing-filter" name="q" placeholder="A group, candidate, vendor or transaction ID" />
+    <details class="mt-3">
+      <summary class="min-h-11 cursor-pointer font-bold">Filter by Candidate, Group or Date</summary>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label>Candidate<input class={input} name="candidate" /></label>
+        <label>Spending Group<input class={input} name="group" /></label>
+        <label>Position<select class={input} name="stance"><option value="">Any Position</option><option value="for">Supporting</option><option value="against">Opposing</option></select></label>
+        <label>From Date<input class={input} type="date" name="from" /></label>
+        <label>Through Date<input class={input} type="date" name="to" /></label>
+      </div>
+    </details>
+    <div class="mt-2 flex flex-wrap items-center gap-3"><button class="chip" type="submit">Search All Filings</button><button class="min-h-11 px-2 text-small underline" type="reset">Clear Filters</button></div>
+  </form>
+  <noscript><p class="mt-4 text-small">All filings are available through the numbered pages below. Enable JavaScript to search the full collection.</p></noscript>
+  <p id="filing-filter-status" role="status" tabindex="-1" class="mt-4 text-small text-granite">Showing {first.toLocaleString()}–{last.toLocaleString()} of {filings.length.toLocaleString()} filings, newest first.</p>
+  <div data-static-pager><Pager page={page} pages={pages} href={filingPageHref} label="Filing pages, top" /></div>
+  <div data-search-pager class="my-4 flex flex-wrap gap-3" hidden><button class="chip" type="button" data-search-prev>Previous</button><span data-search-position class="self-center text-small"></span><button class="chip" type="button" data-search-next>Next</button></div>
+  <FilingList filings={filings.slice((page - 1) * FILING_PAGE_SIZE, page * FILING_PAGE_SIZE)} />
+  <p id="filing-no-match" class="my-4 text-granite" hidden>No filings match these filters. Try a broader date range or clear the filters.</p>
+  <div data-static-pager><Pager page={page} pages={pages} href={filingPageHref} label="Filing pages, bottom" /></div>
+  <div data-search-pager class="my-4 flex flex-wrap gap-3" hidden><button class="chip" type="button" data-search-prev>Previous</button><span data-search-position class="self-center text-small"></span><button class="chip" type="button" data-search-next>Next</button></div>
+  <p class="mt-8 max-w-[47.5rem] text-fine text-granite">From the Wisconsin Ethics Commission’s <a href="https://campaignfinance.wi.gov/browse-data/transactions" class="underline">transaction browser</a>. {pulledOn && `Database built ${fmtDate(pulledOn)}; source collection dates may differ.`} {meta().finance_retained_as_of && ` Finance inputs retained as of ${meta().finance_retained_as_of}.`} {filings[0]?.date && `Newest filing: ${fmtDate(filings[0].date)}.`} Reporting thresholds and coverage apply. <a class="underline" href="/about/#money">Full methodology</a>.</p>
+  <script>import "../scripts/filingSearch";</script>
+</Base>

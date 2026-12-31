@@ -8,7 +8,7 @@ import FilterBar from "../../components/FilterBar.astro";
 import Portrait from "../../components/Portrait.astro";
 import { sittingPeople, electionFor } from "../../lib/db";
 import { partyWord, personSlug, seatsSentence } from "../../lib/format";
-import { ballotStatus } from "../../lib/ballot";
+import { ballotStatus, ballotLabel } from "../../lib/ballot";
 
 const members = sittingPeople();
 const onBallot = new Map(
@@ -105,7 +105,7 @@ const facets = [
                 <span class="min-w-0">
                   <span class="block font-bold text-lake underline [overflow-wrap:anywhere]">{m.name}</span>
                   <span class="block text-small text-spruce">
-                    {m.district != null ? `District ${m.district}.` : "District not recorded."} {partyWord(m.party)}.{onBallot.get(m.id) && " On the 2026 ballot."}
+                    {m.district != null ? `District ${m.district}.` : "District not recorded."} {partyWord(m.party)}.{onBallot.get(m.id) && ` ${ballotLabel(ballotStatus(electionFor(m.id)))}.`}
                   </span>
                   <span class="mt-1 block" data-mine data-pagefind-ignore hidden><span class="mine text-small">{c.key === "upper" ? "Your state senator" : "Your representative"}</span></span>
                 </span>

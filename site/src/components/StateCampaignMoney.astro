@@ -49,6 +49,7 @@ const months = `${c.months.length} ${c.months.length === 1 ? "month" : "months"}
           {showBars && <div class="mt-2 h-2 overflow-hidden rounded-full bg-fog" aria-hidden="true"><span class:list={["block h-full", f.tone]} style={`width:${f.amount / comparisonMax * 100}%`}></span></div>}
         </div>)}
       </dl>
+      {showBars && <p class="text-fine text-granite">Both bars use the same dollar scale across the candidates shown. Receipts and spending are separate flows, not cash remaining.</p>}
       <p class="text-small text-granite">{c.totals.last ? `Latest collected transaction: ${fmtDate(c.totals.last)}.` : "No transactions in the collected records."}</p>
       <details class="border-t border-rule">
         <summary class="min-h-11 cursor-pointer content-center font-display font-bold text-lake">Coverage and Filing Details</summary>

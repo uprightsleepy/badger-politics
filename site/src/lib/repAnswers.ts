@@ -4,12 +4,13 @@
  * own page (built at build time), so the two never word the same fact two
  * ways. Pure and browser-safe: it reads only the summary it is handed.
  * Every value that reaches the HTML goes through esc(). */
-import { ballotStatus, nameList, withParty, writeInSentence } from "./ballot.ts";
+import { ballotStatus, ballotLabel, electionStatus, nameList, withParty, writeInSentence } from "./ballot.ts";
 import { clip, fmtDate, partyPlural } from "./format.ts";
 import { esc } from "./html.ts";
 import type { RepSummary, Typical } from "./wire.ts";
 
 export interface AnswerContext {
+  asOf?: string;
   house: "assembly" | "senate";
   district: number;
   typical: { notVoting: Typical | null; loyalty: Typical | null } | null | undefined;
@@ -173,7 +174,10 @@ export function answers(full: RepSummary, ctx: AnswerContext): Answer[] {
     : writeIns.map((party) => ({ party, reason: "" }));
   const writeInLine = reasons.length ? ` ${esc(writeInSentence(reasons))}` : "";
   let ballot = "";
-  if (status.kind === "on-ballot") {
+  const held = status.kind !== "none" && electionStatus(status.year, ctx.asOf).phase === "held";
+  if (held) {
+    ballot = `${esc(ballotLabel(status, ctx.asOf))}.` + (opponents.length ? ` Other listed candidates: ${people(opponents)}.` : "") + " A ballot listing does not establish who won.";
+  } else if (status.kind === "on-ballot") {
     ballot = ctx.phase === "general"
       ? opponents.length
         ? `Yes. ${when ? `On ${esc(when)}, they` : "They"} face ${people(opponents)}.`
@@ -195,7 +199,7 @@ export function answers(full: RepSummary, ctx: AnswerContext): Answer[] {
   if (ballot) {
     out.push({
       id: "ballot",
-      q: ctx.mine ? "Are they on your ballot?" : "Are they on the ballot this year?",
+      q: held ? `What does their ${status.year} ballot record say?` : ctx.mine ? "Are they on your ballot?" : "Are they on the ballot this year?",
       html: `<p>${ballot}${raceLink}</p>` +
         (status.kind !== "future"
           ? fine("From the Elections Commission's ballot report. Check MyVote Wisconsin for your own ballot.")

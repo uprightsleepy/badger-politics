@@ -1,0 +1,11 @@
+---
+import { electionStatus } from "../lib/ballot";
+import { fmtDate } from "../lib/format";
+interface Props { year: number; certified?: boolean; }
+const { year, certified = false } = Astro.props;
+const status = electionStatus(year, undefined, certified);
+---
+<div class="rounded-[0.625rem] border-l-4 border-lake bg-fog p-4 text-small" data-election-phase={status.phase}>
+  <p class="font-bold">{year} · {status.title} · {fmtDate(status.date)}</p>
+  <p class="mt-1 text-granite">{status.description}</p>
+</div>

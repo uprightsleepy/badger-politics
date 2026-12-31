@@ -1,0 +1,25 @@
+---
+import { filingHtml } from "../lib/spending";
+import type { Filing } from "../lib/spending";
+interface Props { filings: Filing[] }
+const { filings } = Astro.props;
+---
+<ul id="filing-list" class="max-w-[60rem] border-b border-rule" role="list" set:html={filings.map(filingHtml).join("")} />
+<style is:global>
+  .filing-row { display: block; border-top: 1px solid var(--color-rule); padding: 1.25rem 0; }
+  .filing-row a { display: inline-block; min-height: 24px; min-width: 24px; text-decoration: underline; }
+  .filing-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 1.5rem; }
+  .filing-cell { min-width: 0; overflow-wrap: anywhere; }
+  .filing-cell dt, .filing-note { color: var(--color-granite); font-size: .875rem; }
+  .filing-note, .filing-cell strong { display: block; margin-top: .25rem; }
+  .filing-detail { grid-column: 1 / -1; }
+  .filing-amount { grid-column: 2; grid-row: 1; text-align: right; }
+  [data-filing-amount] { white-space: nowrap; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .filing-stance { display: inline-block; border: 2px solid var(--color-edge); background: white; padding: 0 .625rem; border-radius: 99px; font-size: .875rem; font-weight: 700; }
+  .filing-meta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: 1rem; font-size: .875rem; color: var(--color-granite); }
+  .filing-report { flex-basis: 100%; }
+  @media (min-width: 64rem) {
+    .filing-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 8rem; }
+    .filing-detail, .filing-amount { grid-column: auto; grid-row: auto; }
+  }
+</style>

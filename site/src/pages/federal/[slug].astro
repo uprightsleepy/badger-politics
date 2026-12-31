@@ -2,6 +2,8 @@
 /** One member of Congress from Wisconsin: who they are, whether they're on
  * the next ballot, how often they vote, their latest roll calls, and their
  * campaign money, each from the official source. */
+import ElectionNotice from "../../components/ElectionNotice.astro";
+import SectionLinks from "../../components/SectionLinks.astro";
 import Base from "../../layouts/Base.astro";
 import FederalMoney from "../../components/FederalMoney.astro";
 import FederalVoteRow from "../../components/FederalVoteRow.astro";
@@ -12,7 +14,7 @@ import {
 } from "../../lib/db";
 import { fmtDate, partyWord } from "../../lib/format";
 import { congressLabel, longDate, ordinal } from "../../lib/federal";
-import { nameList, withParty, writeInSentence } from "../../lib/ballot";
+import { electionStatus, nameList, withParty, writeInSentence } from "../../lib/ballot";
 
 export function getStaticPaths() {
   return federalMembers().map((m) => ({ params: { slug: m.slug }, props: { member: m } }));
@@ -30,6 +32,7 @@ const recent = votes.slice(0, 25);
 const SHOWN = 10;
 const now = byCongress[0];
 const race = !senate ? houseRaces().find((h) => h.district === member.district) : undefined;
+const held = electionStatus(2026).phase === "held";
 const general = ballotPhase() === "general";
 const writeIn = race ? writeInSentence(writeInPending(`REPRESENTATIVE IN CONGRESS DISTRICT ${member.district}`)) : "";
 const office = senate ? "U.S. senator for Wisconsin" : `U.S. representative for Wisconsin's ${ordinal(member.district ?? 0)} District`;
@@ -57,6 +60,7 @@ const source = senate
         {office[0].toUpperCase() + office.slice(1)}. {partyWord(member.party)}. The current term ends
         {" "}{longDate(member.term_end)}.
       </p>
+      <SectionLinks items={[{id:"glance-heading",label:"Overview"},race && {id:"ballot-heading",label:"Ballot Records"},{id:"votes-heading",label:"Voting Record"},latest && {id:"latest-heading",label:"Recent Votes"},{id:"money",label:"Campaign Money"}]} />
     </header>
 
     <aside class="f-rail flex flex-col gap-4" data-pagefind-ignore>
@@ -69,11 +73,11 @@ const source = senate
           </p>
         )}
         <p class="text-small">
-          {race
+          {held && race ? "This seat was on the November 3, 2026 ballot. Certified results have not been collected here." : race
             ? race.retiring
               ? `Their seat is on the November 3, 2026 ballot, and they ${general ? "aren't on it" : "aren't seeking reelection"}.`
               : "Their seat is on the November 3, 2026 ballot."
-            : `Their seat is next up in November ${nextElection}.`}
+            : `This seat’s recorded election year is ${nextElection}.`}
           {" "}<a href={`https://www.congress.gov/member/${member.slug}/${member.bioguide}`} class="underline">Their official profile on congress.gov</a>
         </p>
       </section>
@@ -82,13 +86,14 @@ const source = senate
     <div class="f-body flex max-w-[47.5rem] flex-col gap-12">
       {race && (
         <section class="flex flex-col gap-2" aria-labelledby="ballot-heading">
-          <h2 id="ballot-heading" class="t-section">On the Ballot November 3, 2026</h2>
+          <h2 id="ballot-heading" class="t-section">2026 Ballot Records</h2>
+          <ElectionNotice year={2026} />
           <p>
-            {race.retiring && <><strong>Open seat.</strong> {member.name} {general ? "isn't on the November ballot" : "isn't seeking reelection"}. </>}
+            {race.retiring && <><strong>Open seat.</strong> {member.name} {held ? "was not listed on the 2026 ballot" : general ? "isn't on the November ballot" : "isn't seeking reelection"}. </>}
             {race.candidates.length > 0
-              ? `${general ? "On the November ballot" : "Approved for the ballot so far"}: ${nameList([...race.candidates].sort((a, b) => a.candidate.localeCompare(b.candidate)).map((c) => withParty(c.candidate, c.party)))}.`
-              : general ? "No candidates are on the November ballot yet in our records." : "No candidates are approved for the ballot yet."}
-            {writeIn && ` ${writeIn}`}
+              ? `${held ? "Listed on the 2026 ballot" : general ? "On the November ballot" : "Approved for the ballot so far"}: ${nameList([...race.candidates].sort((a, b) => a.candidate.localeCompare(b.candidate)).map((c) => withParty(c.candidate, c.party)))}.`
+              : general ? "No candidates are listed in our saved November ballot records." : "No approved candidates are included in our saved records."}
+            {!held && writeIn && ` ${writeIn}`}
           </p>
           <p class="text-small"><a href="/elections/2026/" class="underline">Everything on the 2026 ballot</a></p>
         </section>

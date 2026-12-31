@@ -1,0 +1,34 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { conduitFlows, meta } from "../../../lib/db";
+import { fmtCents, fmtDate } from "../../../lib/format";
+const conduits = conduitFlows(60);
+const pulledOn = meta().imported_at?.slice(0, 10);
+---
+<Base title="Wisconsin Campaign Conduits" description="Money earmarked by individuals and passed through conduits to Wisconsin campaigns." breadcrumbs={[{name:"Campaign Money",url:"/money/"},{name:"Outside Spending",url:"/money/independent/"}]} layout="wide">
+  <h1 class="t-display">Campaign Conduits</h1>
+  <p class="mt-3 max-w-[47.5rem]">These transfers are separate from outside spending. A conduit passes on money directed by individuals; it does not choose the recipient itself.</p>
+  <p class="mt-2 text-small text-granite">The {conduits.length} largest recorded conduit-to-recipient flows. {pulledOn && `Database built ${fmtDate(pulledOn)}; source collection dates may differ.`} {meta().finance_retained_as_of && `Finance inputs retained as of ${meta().finance_retained_as_of}.`} See <a class="underline" href="/about/#money">coverage and methodology</a>.</p>
+  {conduits.length > 0 && (
+    <section class="mt-12 max-w-[60rem]" aria-labelledby="conduits-heading">
+      <h2 id="conduits-heading" class="t-section">Money Passed Through Conduits</h2>
+      <p class="mt-2 max-w-[47.5rem] text-small text-granite">
+        A conduit collects money that individuals have set aside for a candidate and passes it on. The
+        conduit files the transaction, but the money isn't its own: the individuals chose who gets it.
+        Shown by where the money ended up.
+      </p>
+      <ul class="mt-3 border-b border-rule" role="list">
+        {conduits.map((c) => (
+          <li data-conduit-row class="border-t border-rule py-4">
+            <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:gap-6">
+              <div class="min-w-0 [overflow-wrap:anywhere]"><dt class="text-fine text-granite">Conduit</dt><dd class="font-bold">{c.conduit}</dd></div>
+              <div class="min-w-0 [overflow-wrap:anywhere]"><dt class="text-fine text-granite">Recipient</dt><dd>{c.recipient}</dd></div>
+              <div class="lg:text-right"><dt class="text-fine text-granite">Passed Through</dt><dd><span data-conduit-amount class="whitespace-nowrap font-display text-[1.375rem] font-bold tabular-nums">{fmtCents(c.total)}</span><span class="block text-small text-granite">{c.n.toLocaleString()} {c.n === 1 ? "gift" : "gifts"}</span></dd></div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+</Base>

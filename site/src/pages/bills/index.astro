@@ -6,6 +6,7 @@ import { sessionPlainName } from "../../lib/format";
 import { leadSentence } from "../../lib/billRows";
 const built = new Set(builtSessions().map((s) => s.id));
 const sessions = allSessions();
+const current = sessions.filter(s => /^\d{4}$/.test(s.id)).sort((a,b) => b.id.localeCompare(a.id))[0];
 ---
 
 <Base
@@ -23,8 +24,10 @@ const sessions = allSessions();
 
   <p class="mt-5"><a href="/subjects/" class="btn btn-secondary">Find Bills by Topic or Keyword</a></p>
 
-  <ul class="mt-8 max-w-[47.5rem] border-y border-rule" role="list">
-    {sessions.map((s, i) => {
+  {current && <section class="sheet mt-6 max-w-[47.5rem] p-5" aria-labelledby="current-session"><p class="text-small font-bold text-granite">Latest Regular Session in This Collection</p><h2 id="current-session" class="t-section mt-1"><a class="underline" href={"/bills/" + current.id + "/"}>{titleCase(sessionPlainName(current.id, current.name ?? current.id))}</a></h2><p class="mt-2">{sessionStats(current.id).bills.toLocaleString()} bills and resolutions, with status filters and official histories.</p></section>}
+  <details class="mt-6 max-w-[47.5rem]"><summary class="min-h-11 cursor-pointer py-2 font-display text-xl font-bold">Special Sessions and Earlier Archives</summary>
+  <ul class="mt-3 max-w-[47.5rem] border-y border-rule" role="list">
+    {sessions.filter(s => s.id !== current?.id).map((s, i) => {
       const stats = sessionStats(s.id);
       const plain = sessionPlainName(s.id, s.name ?? s.id);
       const heading = titleCase(plain);
@@ -57,4 +60,5 @@ const sessions = allSessions();
       );
     })}
   </ul>
+  </details>
 </Base>

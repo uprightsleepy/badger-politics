@@ -1,0 +1,7 @@
+---
+interface Props { items: ({id: string; label: string} | false | null | undefined)[]; label?: string }
+const { items, label = "On This Page" } = Astro.props;
+---
+<nav class="mt-3 border-y border-rule py-1" aria-label={label} data-pagefind-ignore>
+  <ul class="flex flex-wrap gap-x-5" role="list">{items.filter(Boolean).map(item => item && <li><a class="inline-flex min-h-11 items-center text-small font-bold underline" href={`#${item.id}`}>{item.label}</a></li>)}</ul>
+</nav>

@@ -52,6 +52,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 <div class="flex flex-col gap-10">
   <section class="flex flex-col gap-4 border-y border-rule py-6" aria-labelledby={`mix-${view.period.key}-${view.scope}`}>
     <H id={`mix-${view.period.key}-${view.scope}`} class={headClass}>Where the Money Came From</H>
+    <div class="rounded-xl border border-rule bg-lake-fog p-4 text-small"><strong>{view.period.label.replace(" · Current", "")}</strong> · {view.scope === "office" ? "During recorded legislative service" : "Including before legislative service"}. Covers {m.covered.toLocaleString()} of {m.sitting.toLocaleString()} sitting legislators. Governor campaigns above use separately labeled cycles; this office filter applies only to legislative receipts.</div>
     {m.n > 0 ? (
       <div class="flex flex-col gap-4">
         <MoneyMix parts={parts} total={m.total} comparison />
@@ -62,7 +63,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
         {sharesOk && m.individualTotal > 0 && smallOk && <p class="text-small text-granite"><strong class="text-spruce">{pct(m.smallDollarTotal, m.individualTotal)}</strong> of individual receipts came in amounts under $200.</p>}
       </div>
     ) : null}
-    <MoneyCoverage period={view.period} first={m.first} last={m.last} scope={view.scope} />
+    <div class="rounded-xl border border-rule p-4"><MoneyCoverage period={view.period} first={m.first} last={m.last} scope={view.scope} /></div>
   </section>
 
   {m.n > 0 && (

@@ -28,6 +28,11 @@ const uid = `${view.period.key}-${view.scope}`;
 <div class="flex flex-col gap-10">
   <section class="flex max-w-[47.5rem] flex-col gap-3" aria-labelledby={`gave-${uid}`}>
     <h2 id={`gave-${uid}`} class="t-section">What It Gave</h2>
+    <dl class="grid gap-4 rounded-xl border border-rule bg-lake-fog p-4 sm:grid-cols-3">
+      <div><dt class="text-small text-granite">Giving in This Selection</dt><dd class="mt-1 whitespace-nowrap font-display text-xl font-bold tabular-nums">{fmtMoney(committee.total)}</dd></div>
+      <div><dt class="text-small text-granite">Legislators Receiving It</dt><dd class="mt-1 font-display text-xl font-bold tabular-nums">{committee.recipients.toLocaleString()} <span class="text-small font-normal">of {sitting.toLocaleString()} sitting</span></dd></div>
+      <div><dt class="text-small text-granite">Reporting Period</dt><dd class="mt-1 font-bold">{view.period.label.replace(" · Current", "")}</dd></div>
+    </dl>
     <p class="sm:text-lead">
       {committee.n > 0
         ? <>It gave <span class="figure">{fmtMoney(committee.total)}</span> to {committee.recipients.toLocaleString()} of today's {sitting.toLocaleString()} legislators {period}{view.scope === "office" ? " while they were in office" : ""}, across {plural(committee.n, "receipt", "receipts")}.</>
@@ -35,7 +40,7 @@ const uid = `${view.period.key}-${view.scope}`;
     </p>
     {committee.n > 0 && partySplit.length > 0 && (
       <p>
-        By the legislator's party: {partySplit.map((p, i) => (
+        Of the {fmtMoney(committee.total)} given to these {committee.recipients.toLocaleString()} recipients in this selection, by the legislator's party: {partySplit.map((p, i) => (
           <>{joiner(i, partySplit.length)}<span class="figure">{fmtMoney(p.total)}</span> to {p.party ? partyPlural(p.party) : "legislators with no party recorded"}</>
         ))}.{partyGap && <span class="mt-1 block text-small font-bold"> {partyGap}</span>}
       </p>

@@ -143,14 +143,14 @@ export const localMemberVoteStats = (tenant: string, personId: number) =>
       `SELECT COUNT(*) AS total,
               COALESCE(SUM(v.value IN ('No', 'Nay')), 0) AS noes,
               COALESCE(SUM(v.value NOT IN ('Aye', 'Yes', 'No', 'Nay')), 0) AS other,
-              MAX(e.date) AS last
+              MIN(e.date) AS first, MAX(e.date) AS last
        FROM local_votes v
        JOIN local_actions a ON a.tenant = v.tenant AND a.event_item_id = v.event_item_id
        JOIN local_events e ON e.tenant = a.tenant AND e.event_id = a.event_id
        WHERE v.tenant = ? AND v.person_id = ?`,
     )
     .get(tenant, personId) as {
-    total: number; noes: number; other: number; last: string | null;
+    total: number; noes: number; other: number; first: string | null; last: string | null;
   };
 
 /** Every body a sitting member serves on besides the council, from the

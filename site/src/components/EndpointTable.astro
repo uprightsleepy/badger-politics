@@ -1,0 +1,24 @@
+---
+interface Props { rows: [string, string][]; caption: string }
+const {rows,caption} = Astro.props;
+---
+<table class="endpoint-table mt-3 w-full border-b border-rule" role="table">
+  <caption class="pb-2 text-left text-small font-bold">{caption}</caption>
+  <thead class="sr-only sm:not-sr-only"><tr role="row"><th scope="col" class="pb-2 text-left">Endpoint</th><th scope="col" class="pb-2 text-left">Contents</th></tr></thead>
+  <tbody>{rows.map(([path,what]) => <tr role="row" class="flex flex-col border-t border-rule py-3 sm:table-row"><td role="cell" class="min-w-0 align-top sm:w-[48%] sm:py-3 sm:pr-5"><code class="text-small font-bold [overflow-wrap:anywhere]">{path}</code><button type="button" class="mt-1 block min-h-11 text-small font-bold underline" data-copy-endpoint={path} aria-label={`Copy ${path.includes("{") ? "template" : "URL"} for ${path}`} hidden>Copy {path.includes("{") ? "Template" : "URL"}</button></td><td role="cell" class="text-small text-granite sm:py-3">{what}</td></tr>)}</tbody>
+</table>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-endpoint]")) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const status = document.querySelector<HTMLElement>("#endpoint-copy-status");
+      const path = button.dataset.copyEndpoint!;
+      try {
+        await navigator.clipboard.writeText(`https://badgerpolitics.org${path}`);
+        if (status) status.textContent = `Copied ${path.includes("{") ? "URL template; replace the fields in braces" : "URL"}: ${path}`;
+      } catch {
+        if (status) status.textContent = "Copy is unavailable in this browser. Select and copy the displayed endpoint manually.";
+      }
+    });
+  }
+</script>

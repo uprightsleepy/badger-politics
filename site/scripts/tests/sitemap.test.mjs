@@ -18,6 +18,17 @@ test("sitemap includes federal histories but excludes noindex and redirect route
   }
 });
 
+test("sitemap excludes every council record-history kind while retaining profile and district pages", () => {
+  for (const kind of ["ties", "sole-no", "dissent", "motions"]) {
+    for (const suffix of ["", "2/", "100/"]) {
+      assert.equal(config.includeInSitemap(`https://badgerpolitics.org/local/milwaukee/test/records/${kind}/${suffix}`), false);
+    }
+  }
+  for (const path of ["/local/milwaukee/", "/local/milwaukee/test/", "/local/milwaukee/district/4/"]) {
+    assert.ok(config.includeInSitemap(`https://badgerpolitics.org${path}`), path);
+  }
+});
+
 test("a separate build process honors WI_DATABASE_PATH and fails on a missing snapshot", async () => {
   const dir = await mkdtemp(join(tmpdir(), "badger-sitemap-"));
   const path = join(dir, "snapshot.sqlite");

@@ -78,7 +78,7 @@ try {
   await page.select("#home-city", "greenbaywi");
   assert.ok(await page.$eval("#home-city", el => !!el.closest("#timeline")), "city controls stay with their results");
   assert.equal(await page.$eval('[data-home-kind="meetings"]', el => el.getAttribute("aria-pressed")), "true");
-  assert.ok(await page.$$eval("#home-activity-rows h3", headings => headings.length > 0 && headings.every(h => h.textContent.includes("Green Bay"))), "city selection immediately shows its meetings");
+  assert.ok(await page.$$eval("#home-activity-rows [data-home-entry] h4", headings => headings.length > 0 && headings.every(h => h.textContent.includes("Green Bay"))), "city selection immediately shows its meetings");
   await page.waitForSelector("#home-following-rows li");
   assert.ok(await page.evaluate(() => document.getElementById("home-following").getBoundingClientRect().top < document.getElementById("home-activity-rows").getBoundingClientRect().top), "followed records precede area activity");
   assert.ok(await page.$eval("#home-following-rows", el => el.textContent.includes("AB 1")), "followed bill stays visible outside the local selection");
@@ -97,3 +97,4 @@ try {
 // Keep discovery regressions in the existing local and release UX gate.
 await import("./discovery.mjs");
 await import("./campaign-money.mjs");
+await import("./ux-clarity.mjs");

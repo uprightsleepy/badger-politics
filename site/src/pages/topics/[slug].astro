@@ -38,10 +38,12 @@ const n = (x: number) => x.toLocaleString();
     </p>
   </header>
 
+  <BillsBySubject bills={bills} bySession={bySession} sessionName={sessionName} noun="topic" />
+
   <section class="mt-8 max-w-[60rem]" aria-labelledby="headings-heading">
     <h2 id="headings-heading" class="t-section">Headings Gathered Here</h2>
     <ul class="mt-3 flex flex-wrap gap-2" role="list">
-      {headings.map((s) => (
+      {headings.slice(0, 6).map((s) => (
         <li>
           <a href={`/subjects/${s.slug}/`} class="inline-flex min-h-11 items-center rounded-full border border-edge px-3 text-small no-underline hover:underline">
             {s.title} <span class="ml-1.5 text-granite">{n(s.n)}</span>
@@ -49,7 +51,8 @@ const n = (x: number) => x.toLocaleString();
         </li>
       ))}
     </ul>
+    {headings.length > 6 && <details class="mt-3"><summary class="min-h-11 cursor-pointer py-2 font-bold">All {n(headings.length)} Official Subject Headings</summary><ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">{headings.slice(6).map((s) => <li><a class="inline-flex min-h-11 items-center underline" href={`/subjects/${s.slug}/`}>{s.title} ({n(s.n)})</a></li>)}</ul></details>}
   </section>
 
-  <BillsBySubject bills={bills} bySession={bySession} sessionName={sessionName} noun="topic" />
+
 </Base>

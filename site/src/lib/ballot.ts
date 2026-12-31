@@ -4,8 +4,34 @@
  * candidacy. Client scripts import this too, so it reads no database. */
 import { partyWord } from "./format.ts";
 import { esc, safeHref } from "./html.ts";
+import { wisconsinToday } from "./today.ts";
 
 export const ELECTION_CYCLE = 2026;
+
+/** General-election timing describes the record, not who won or who holds office. */
+export const electionStatus = (year: number, asOf = wisconsinToday(), certified = false) => {
+  const first = new Date(Date.UTC(year, 10, 1));
+  const day = 2 + (8 - first.getUTCDay()) % 7;
+  const date = `${year}-11-${String(day).padStart(2, "0")}`;
+  const phase = asOf < date ? "upcoming" : certified ? "certified" : asOf === date ? "today" : "held";
+  return {
+    date, phase,
+    title: phase === "upcoming" ? "Upcoming Election" : phase === "today" ? "Election Day" : phase === "certified" ? "Certified Results" : "Election Held",
+    description: phase === "upcoming" ? "Candidate listings describe the ballot, not an election result."
+      : phase === "today" ? "Voting is today. Certified results have not been collected for this contest."
+      : phase === "certified" ? "Certified results are shown with their election year and source."
+      : "Certified results have not been collected for this contest. Ballot listings do not establish a winner.",
+  };
+};
+
+export const ballotLabel = (status: BallotStatus, asOf = wisconsinToday()): string => {
+  if (status.kind === "none") return "Ballot status not collected";
+  const held = asOf > electionStatus(status.year, asOf).date;
+  if (status.kind === "pending") return `${status.year} ballot status ${held ? "not collected" : "pending"}`;
+  if (status.kind === "future") return held ? `${status.year} ballot record` : `Next election: ${status.year}`;
+  if (status.kind === "not-running") return `${held ? "Not listed" : "Not"} on the ${status.year} ballot`;
+  return `${held ? "Listed on" : "On"} the ${status.year} ballot`;
+};
 
 /** The Commission's office name for a legislative seat, as its records spell it. */
 export const seatOffice = (chamber: string | null, district: number | null): string =>
@@ -132,6 +158,8 @@ export const resultSentence = (
 };
 
 export interface RaceFacts {
+  /** After election day, describe the saved ballot without inferring a winner. */
+  held?: boolean;
   /** The member who holds the seat now. */
   holder: { name: string; party: string | null; href?: string | null } | null;
   status: "on-ballot" | "not-running" | "pending";
@@ -152,6 +180,15 @@ const personHtml = (p: { name: string; href?: string | null }): string => {
  * when they have a page). One wording for the race lists, race pages and
  * the reader's own ballot. */
 export const raceSentenceHtml = (r: RaceFacts): string => {
+  if (r.held) {
+    const candidates = [...(r.status === "on-ballot" && r.holder ? [r.holder] : []), ...r.others];
+    const record = r.phase === "primary" ? "in the saved primary ballot-access records" : r.others.some(p => p.challenged) ? "in the saved ballot-access records" : "on the ballot";
+    const sentence = candidates.length
+      ? `${nameList(candidates.map(p => personHtml(p) + (p.party ? ` (${esc(partyWord(p.party))})` : "") + ("challenged" in p && p.challenged ? " (ballot access challenged)" : "")))} ${candidates.length === 1 ? "was" : "were"} listed ${record}.`
+      : "No approved candidates are listed in our saved ballot records.";
+    return sentence + (r.status === "pending" ? " The incumbent’s ballot status was not verified in these records." : "")
+      + (r.unsettled ? " Some primary nominees were not settled in these saved records." : "");
+  }
   const others = nameList(
     r.others.map((o) =>
       (o.party ? `${personHtml(o)}, ${article(partyWord(o.party))} ${esc(partyWord(o.party))}` : personHtml(o)) +

@@ -35,12 +35,11 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       <h1 class="t-display">About Badger Politics</h1>
       <p class="sm:text-lead">
         <strong>Badger Politics is an independent project, not affiliated with the State of Wisconsin.</strong>
-        It exists so that anyone in Wisconsin can answer, in plain words: what is my Legislature doing, how
-        did my lawmakers vote, and what died quietly without a hearing?
+        Read what your lawmakers did, how they voted, and where their campaign money came from—with the official records linked.
       </p>
       <p>
-        Everything is built from official public records{pulledOn && <>, last checked <strong>{fmtDate(pulledOn)}</strong></>}.
-        {dataThrough && <> The Legislature's newest recorded action is from <strong>{fmtDate(dataThrough)}</strong>. Between floorperiods those two dates drift apart, because we keep checking while the Legislature rests.</>}
+        Built from official public records. The database was built{pulledOn && <> <strong>{fmtDate(pulledOn)}</strong></>}.
+        {dataThrough && <> The Legislature's newest recorded action is from <strong>{fmtDate(dataThrough)}</strong>. Source coverage varies; a recent database build does not mean every source was checked on that day.</>}
       </p>
       <p>
         There are no accounts, no tracking cookies and no ads. <a href="/my-reps/" class="underline">Find your lawmakers</a> keeps
@@ -57,11 +56,11 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
           <li class="border-t border-rule">
             <a href={`#${id}`} class="flex min-h-11 items-center underline">{label}</a>
             {id === "sources" && (
-              <ul class="mb-2 border-l-2 border-rule pl-3 text-small" role="list">
+              <details><summary class="min-h-11 cursor-pointer py-2 text-small font-bold">Browse Sources by Topic</summary><ul class="mb-2 border-l-2 border-rule pl-3 text-small" role="list">
                 {SOURCES.map(([sid, slabel]) => (
                   <li><a href={`#${sid}`} class="flex min-h-11 items-center underline">{slabel}</a></li>
                 ))}
-              </ul>
+              </ul></details>
             )}
           </li>
         ))}
@@ -214,7 +213,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       </section>
 
       <section id="checks" class="flex flex-col gap-4" aria-labelledby="checks-heading">
-        <h2 id="checks-heading" class="t-section">Checks the Data Must Pass</h2>
+        <details class="rounded-xl border border-rule p-4"><summary class="min-h-11 cursor-pointer"><h2 id="checks-heading" class="t-section">Checks the Data Must Pass</h2></summary><div class="mt-3 flex flex-col gap-4">
         <ul class={LIST}>
           <li>
             <strong>Integrity checks gate every update.</strong> If any check fails, the site simply isn't
@@ -240,10 +239,10 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
             functional checks, from search quality to district lookup, before it ships.
           </li>
         </ul>
-      </section>
+      </div></details></section>
 
       <section id="principles" class="flex flex-col gap-4" aria-labelledby="principles-heading">
-        <h2 id="principles-heading" class="t-section">What We Won't Do</h2>
+        <details class="rounded-xl border border-rule p-4"><summary class="min-h-11 cursor-pointer"><h2 id="principles-heading" class="t-section">What We Won't Do</h2></summary><div class="mt-3 flex flex-col gap-4">
         <ul class={LIST}>
           <li>
             We never infer. If a link between records can't be established from official identifiers, the
@@ -260,7 +259,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
             cookie notice either. Personalization lives in your browser and nowhere else.
           </li>
         </ul>
-      </section>
+      </div></details></section>
 
       <section id="contact" class="flex flex-col gap-4" aria-labelledby="contact-heading">
         <h2 id="contact-heading" class="t-section">Contact and Corrections</h2>
@@ -277,6 +276,7 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
       </section>
     </div>
   </div>
+<script>const reveal = () => { const target = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!target) return; for (let el: HTMLElement | null = target; el; el = el.parentElement) if (el instanceof HTMLDetailsElement) el.open = true; target.querySelectorAll("details").forEach(el => el.open = true); }; reveal(); window.addEventListener("hashchange", reveal);</script>
 </Base>
 
 <style>

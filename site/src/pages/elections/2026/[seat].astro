@@ -16,13 +16,14 @@ import Base from "../../../layouts/Base.astro";
 import FollowButton from "../../../components/FollowButton.astro";
 import Portrait from "../../../components/Portrait.astro";
 import ElectionResult from "../../../components/ElectionResult.astro";
+import ElectionNotice from "../../../components/ElectionNotice.astro";
 import SeatMapFigure from "../../../components/SeatMapFigure.astro";
 import {
   races2026, election2026For as electionFor, electionHistoryFor, lastMarginFor, personIdByName, ballotPhase,
   writeInPending, meta,
 } from "../../../lib/db";
 import { chamberName, fmtDate, partyWord, personSlug } from "../../../lib/format";
-import { ballotStatus, mapsNote, raceSentenceHtml, seatOffice, writeInSentence } from "../../../lib/ballot";
+import { ballotStatus, electionStatus, mapsNote, raceSentenceHtml, seatOffice, writeInSentence } from "../../../lib/ballot";
 import { raceCard } from "../../../lib/share";
 
 export function getStaticPaths() {
@@ -50,6 +51,7 @@ const running = status === "on-ballot";
 const open = status === "not-running";
 const general = ballotPhase() === "general";
 const phase = general ? "general" : "primary";
+const held = electionStatus(2026).phase === "held";
 const openPrimaries = writeInPending(seatOffice(person.chamber, person.district));
 const holderHref = `/legislators/${personSlug(person.id)}/`;
 const others = approved.map((o) => {
@@ -57,6 +59,7 @@ const others = approved.map((o) => {
   return { ...o, pid, href: pid ? `/legislators/${personSlug(pid)}/` : null };
 });
 const lead = raceSentenceHtml({
+  held,
   holder: { name: person.name, party: person.party, href: holderHref },
   status,
   others,
@@ -72,7 +75,7 @@ const past = history.filter((h) => h.year !== 2026);
 const candidateCount = (running ? 1 : 0) + approved.length;
 const description =
   `${seatName} in Wisconsin's November 3, 2026 election: ` +
-  (open ? `open seat (${person.name} is not on the November ballot)`
+  (held ? "saved candidate listings" : open ? `open seat (${person.name} is not on the November ballot)`
     : running ? `${person.name} runs for reelection`
     : `${person.name}'s ballot status not yet posted`) +
   `, ${candidateCount} ${general ? "candidate" : "approved candidate"}${candidateCount === 1 ? "" : "s"}` +
@@ -108,12 +111,13 @@ const howOn = (party: string | null) =>
     <header class="r-head flex max-w-[47.5rem] flex-col gap-2.5">
       <a href="/elections/2026/" class="self-start text-small underline">2026 elections</a>
       <h1 class="t-display">{seatName}</h1>
+      <ElectionNotice year={2026} certified={!!results2026} />
       <p class="sm:text-lead" data-no-rep-highlight>
         {open && <strong>Open seat. </strong>}<Fragment set:html={lead} />
-        {openPrimaries.length > 0 && ` ${writeInSentence(openPrimaries)}`}
+        {!held && openPrimaries.length > 0 && ` ${writeInSentence(openPrimaries)}`}
       </p>
       <p class="text-small text-granite">
-        Election day is Tuesday, November 3, 2026.
+        Election date: Tuesday, November 3, 2026.
         {general
           ? " Each party's candidate won the certified August 11 primary."
           : " The final ballot is set after the August 11 primary."}
@@ -135,14 +139,14 @@ const howOn = (party: string | null) =>
     <div class="r-main flex max-w-[47.5rem] flex-col gap-10">
       {results2026 && (
         <section aria-labelledby="results-2026-heading">
-          <h2 id="results-2026-heading" class="t-section">Official Results</h2>
+          <h2 id="results-2026-heading" class="t-section">Certified Results · 2026</h2>
           <ElectionResult id="results-2026" title="November 2026" candidates={results2026.candidates} total={results2026.total} />
           <p class="text-fine text-granite">From the Elections Commission's certified canvass.</p>
         </section>
       )}
 
       <section aria-labelledby="candidates-heading" data-no-rep-highlight>
-        <h2 id="candidates-heading" class="t-section">{general ? "On the Ballot" : "Approved for the Ballot"}</h2>
+        <h2 id="candidates-heading" class="t-section">{held ? "2026 Ballot Records" : general ? "On the Ballot" : "Approved for the Ballot"}</h2>
         <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" role="list">
           {running && (
             <li class="sheet flex flex-col gap-3 p-5">

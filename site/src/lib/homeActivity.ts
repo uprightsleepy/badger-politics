@@ -3,6 +3,7 @@ import type { District } from "./district.ts";
 export type HomeKind = "legislation" | "money" | "meetings";
 export interface HomeEntry {
   id: string; date: string; kind: HomeKind; title: string; detail: string; href: string;
+  amount?: number;
 }
 export interface HomeFeed {
   statewide: HomeEntry[];

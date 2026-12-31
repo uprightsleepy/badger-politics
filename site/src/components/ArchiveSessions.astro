@@ -1,0 +1,17 @@
+---
+interface Props {
+  years: number[];
+  current?: number;
+  href: (year: number) => string;
+  label: string;
+}
+const { years, current, href, label } = Astro.props;
+---
+<details class="mt-5 max-w-[47.5rem] rounded-xl border border-rule p-4">
+  <summary class="min-h-11 cursor-pointer font-bold">Browse Sessions{current != null && ` · ${current}–${current + 1}`}</summary>
+  <nav aria-label={label}>
+    <ul class="mt-2 flex flex-wrap gap-2" role="list">
+      {years.map(year => <li><a class="chip" href={href(year)} aria-current={year === current ? "true" : undefined}>{year}–{year + 1}</a></li>)}
+    </ul>
+  </nav>
+</details>

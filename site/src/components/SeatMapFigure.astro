@@ -17,11 +17,14 @@ const mapCaption = isSenate
   : `${seatName} is shaded, inside Senate District ${senateOf}, outlined. The small map shows where it is in Wisconsin.`;
 ---
 {hasSeatMap(seatKey) && (
-  <figure class="flex flex-col gap-3 rounded-[0.75rem] bg-white p-4">
+  <details class="max-w-[40rem] rounded-xl border border-rule bg-white p-4">
+    <summary class="cursor-pointer font-bold"><img src={`/data/maps/seats/${seatKey}.svg`} alt="" width="160" height="112" class="mb-2 h-28 w-40 object-contain" loading="lazy" />Expand District Map <span class="block text-small font-normal text-granite">2024 boundaries; earlier election results may use different maps.</span></summary>
+  <figure class="mt-4 flex flex-col gap-3">
     <img src={`/data/maps/seats/${seatKey}.svg`} alt={mapLabel} width="700" height="490" class="h-auto w-full rounded-[0.5rem]" />
     <figcaption class="flex flex-wrap items-start gap-3 text-fine text-granite">
       <Fragment set:html={stateLocatorSvg(seatKey, SEAT_MAP_FILL.senate, ' class="h-auto w-14 shrink-0" aria-hidden="true"')} />
       <span class="min-w-0 flex-[1_1_8rem] [overflow-wrap:anywhere]">{mapCaption} Boundaries are the Legislature's 2024 maps.</span>
     </figcaption>
   </figure>
+  </details>
 )}

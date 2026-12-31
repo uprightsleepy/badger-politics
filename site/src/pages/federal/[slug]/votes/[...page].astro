@@ -51,6 +51,13 @@ const last = Math.min(page * PER_PAGE, all.length);
     <p class="text-small text-granite">Each links to the chamber's official record, and bills link to congress.gov.</p>
   </header>
 
+  <Pager
+    page={page}
+    pages={pages}
+    href={(n) => (n === 1 ? base : `${base}${n}/`)}
+    label="roll calls, top"
+  />
+
   <ul class="mt-6 max-w-[60rem] border-b border-rule" role="list">
     {votes.map((v) => <FederalVoteRow v={v} />)}
   </ul>

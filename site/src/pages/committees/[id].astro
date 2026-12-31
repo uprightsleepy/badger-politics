@@ -1,6 +1,7 @@
 ---
 /** One committee: who chairs it and sits on it, its hearings, and the
  * bills sent here that never got one. */
+import SectionLinks from "../../components/SectionLinks.astro";
 import Base from "../../layouts/Base.astro";
 import FollowButton from "../../components/FollowButton.astro";
 import { existsSync } from "node:fs";
@@ -77,6 +78,8 @@ const chairName = (m: (typeof members)[number]) =>
         {" "}{plural(record.hearingsPast, "public hearing", "public hearings")}{sinceText ? ` since ${sinceText}` : ""}.
         {record.diedUnheard > 0 && ` Across every session on record, ${plural(record.diedUnheard, "bill", "bills")} sent here died without a hearing.`}
       </p>
+      <p class="rounded-xl border border-rule bg-lake-fog p-3 text-small"><strong>{upcoming.length ? "Next Listed Hearing: " + fmtDate(upcoming[0].date) : "No Upcoming Hearing in Saved Records"}</strong>. {upcoming[0]?.location ?? "Check the official committee schedule for changes."} As of {fmtDate(today)}.</p>
+      <SectionLinks items={[{id:"hearings-heading",label:"Hearings"},{id:"members-heading",label:"Members"},{id:"never-heard-heading",label:"Bills Without Hearings"}]} />
     </header>
 
     <aside class="c-rail flex flex-col gap-2" data-pagefind-ignore>
@@ -120,7 +123,7 @@ const chairName = (m: (typeof members)[number]) =>
             </p>
           </>
         ) : (
-          <p class="mt-3">No hearings on record for this committee yet.</p>
+          <p class="mt-3">No hearings are listed in this collection for the committee. <a class="underline" href="/calendar/">Browse the calendar</a> or follow this committee for updates when records are added.</p>
         )}
       </section>
 

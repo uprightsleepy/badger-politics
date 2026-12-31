@@ -44,7 +44,7 @@ function fixture(t) {
 
 test("an alderperson's record: stats, dissent, outcomes, attendance, term and glossary", (t) => {
   const p = councilMemberProfile("t", fixture(t)(1));
-  assert.deepEqual(p.stats, { total: 4, noes: 1, other: 1, last: "2026-01-06" });
+  assert.deepEqual(p.stats, { total: 4, noes: 1, other: 1, first: "2025-06-03", last: "2026-01-06" });
   assert.deepEqual(p.dissentVotes.map((v) => v.event_item_id), [3, 1, 2], "newest meeting first");
   assert.deepEqual(p.soleNoes.map((v) => v.event_item_id), [1]);
   assert.deepEqual(p.outcomes, { lost: 1, decided: 2 }, "an item with no outcome flag is not decided");

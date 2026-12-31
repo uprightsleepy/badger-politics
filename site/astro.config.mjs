@@ -22,7 +22,7 @@ export function includeInSitemap(page) {
     // histories are indexable, including their paginated continuations.
     !/^\/votes\//.test(path) &&
     !/^\/legislators\/[^/]+\/(votes|bills)\//.test(path) &&
-    !/^\/local\/[^/]+\/[^/]+\/votes\//.test(path) &&
+    !/^\/local\/[^/]+\/[^/]+\/(votes|records)\//.test(path) &&
     !path.startsWith("/embed/") &&
     !/^\/legislators\/[^/]+\/money\/[^/]+\/$/.test(path) &&
     !/^\/money\/(?:committees\/)?views\/[^/]+\/$/.test(path);

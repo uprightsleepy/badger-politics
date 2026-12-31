@@ -1,5 +1,6 @@
 ---
 import { titleCase } from "../../../lib/titleCase";
+import SectionLinks from "../../../components/SectionLinks.astro";
 import Base from "../../../layouts/Base.astro";
 import FollowButton from "../../../components/FollowButton.astro";
 import EmbedCode from "../../../components/EmbedCode.astro";
@@ -250,6 +251,7 @@ const share = billCard(bill, sessionName);
       <p class="t-label text-granite">
         {identifierLong(bill.identifier)}
       </p>
+      <p class="text-small font-bold">{titleCase(story.headline)}</p>
       <h1 class="t-display">{plainSubject}</h1>
       {subjects.length > 0 && (
         <p class="text-small text-granite" data-pagefind-ignore>
@@ -259,6 +261,7 @@ const share = billCard(bill, sessionName);
           ))}
         </p>
       )}
+      <SectionLinks items={[{id:"status-heading",label:"Status"}, lrb.length > 0 && {id:"summary",label:"Summary"}, {id:"sponsors",label:"Sponsors"}, texts.length > 0 && {id:"versions",label:"Versions"}, votes.length > 0 && {id:"votes",label:"Votes"}, {id:"history",label:"History"}]} />
     </header>
 
     <section class="b-status sheet flex flex-col gap-6 p-5 sm:px-8 sm:py-7" aria-labelledby="status-heading">

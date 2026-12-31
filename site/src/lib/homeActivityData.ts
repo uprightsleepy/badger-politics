@@ -4,7 +4,6 @@ import { memoBy } from "./connection.ts";
 import { billSlug, personSlug } from "./format.ts";
 import type { HomeEntry, HomeFeed } from "./homeActivity.ts";
 
-const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 /** One common static file, selected on the device. Never export LegiScan or donor identities. */
 export const homeActivityData = memoBy((through: string): HomeFeed => {
   const data: HomeFeed = { statewide: [], districts: {}, cities: {}, financeAsOf: meta().finance_retained_as_of ?? null };
@@ -28,7 +27,7 @@ export const homeActivityData = memoBy((through: string): HomeFeed => {
     }));
     const money: HomeEntry[] = campaignReceiptDays(p.id,through).slice(0,6).map(r => ({
       id:`money:${p.id}:${r.committee_entity_id}:${r.date}`, date:r.date, kind:"money",
-      title:`${p.name}'s Campaign: ${currency.format(r.amount)} in Recorded Receipts`,
+      title:`${p.name}'s Campaign`, amount:r.amount,
       detail:`${r.count.toLocaleString()} contribution records for committee ${r.committee_entity_id}. Contribution date; reports may arrive later or be amended. Individuals aggregated.`,
       href:href+'#money',
     }));

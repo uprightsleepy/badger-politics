@@ -52,6 +52,13 @@ const plain = sessionPlainName(session.id, name);
     <BillViews sessionId={session.id} current="all" firstPage={false} />
   </div>
 
+  <Pager
+    page={page}
+    pages={pages}
+    href={(n) => (n === 1 ? `/bills/${session.id}/` : `/bills/${session.id}/page/${n}/`)}
+    label="Bill list pages, top"
+  />
+
   <BillList bills={bills} class="mt-6" />
 
   <Pager

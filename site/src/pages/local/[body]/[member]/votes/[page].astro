@@ -62,6 +62,8 @@ const { first, last } = pageBounds(page, total);
     </p>
   )}
 
+  <Pager page={page} pages={pages} href={(n) => `${base}/votes/${n}/`} label="Vote record pages, top" />
+
   <ul class="mt-6 max-w-[60rem] border-b border-rule" role="list">
     {rows.map((v) => (
       <LocalVoteRow v={v} />

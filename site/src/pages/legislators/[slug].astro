@@ -1,7 +1,10 @@
 ---
 import { titleCase } from "../../lib/titleCase";
+import { portraitSrc } from "../../lib/portraits";
+import SectionLinks from "../../components/SectionLinks.astro";
 import Base from "../../layouts/Base.astro";
 import VoteHeatmap from "../../components/VoteHeatmap.astro";
+import ElectionNotice from "../../components/ElectionNotice.astro";
 import MoneyFilters from "../../components/MoneyFilters.astro";
 import ProfileMoneyView from "../../components/ProfileMoneyView.astro";
 import { moneyViews } from "../../lib/money-periods";
@@ -28,7 +31,7 @@ import {
 } from "../../lib/db";
 import { legislatorProfile } from "../../lib/legislator";
 import { personCard } from "../../lib/share";
-import { mapsNote, seatOffice, ELECTION_CYCLE } from "../../lib/ballot";
+import { mapsNote, seatOffice, ELECTION_CYCLE, ballotLabel, electionStatus } from "../../lib/ballot";
 import { chamberTypical, repSummary } from "../../lib/repSummary";
 import { answers } from "../../lib/repAnswers";
 import type { TermId } from "../../lib/glossary";
@@ -182,19 +185,21 @@ const ledSentence =
     <header class="p-head flex flex-wrap items-center gap-x-6 gap-y-4">
       {person.image_url ? (
         <img
-          src={person.image_url}
+          src={portraitSrc(person.image_url)}
           alt={portraitAlt}
           width="112"
           height="140"
           loading="eager"
-          class="h-[140px] w-[112px] shrink-0 rounded-[0.75rem] bg-fog object-cover object-[50%_20%]"
+          fetchpriority="high"
+          decoding="async"
+          class="h-[100px] w-[80px] shrink-0 rounded-[0.75rem] bg-fog object-cover object-[50%_20%]"
         />
       ) : (
-        <svg width="112" height="112" viewBox="0 0 48 48" aria-hidden="true" class="shrink-0 rounded-[0.75rem]">
+        <svg width="80" height="100" viewBox="0 0 48 48" aria-hidden="true" class="h-[100px] w-[80px] shrink-0 rounded-[0.75rem]">
           <rect width="48" height="48" fill="#E6EBE7" /><circle cx="24" cy="19" r="7.5" fill="#848E88" /><rect x="10" y="30.5" width="28" height="24" rx="12" fill="#848E88" />
         </svg>
       )}
-      <div class="flex min-w-0 flex-[1_1_18rem] flex-col gap-2">
+      <div class="flex min-w-0 flex-[1_1_10rem] flex-col gap-2">
         <a href="/legislators/" class="self-start text-small underline">State lawmakers</a>
         <h1 class="t-display">{person.name}</h1>
         <p class="sm:text-lead">
@@ -217,6 +222,7 @@ const ledSentence =
           </p>
         )}
       </div>
+      <div class="basis-full"><SectionLinks items={[glance.length > 0 && {id:"glance-heading",label:"Overview"},{id:"bills-led",label:"Bills"}, {id:"vote-history",label:"Votes"},sitting && {id:"money",label:"Campaign Money"},sitting && person.email && {id:"contact",label:"Contact"}]} /></div>
     </header>
 
     <div class="p-actions flex flex-col gap-2.5" data-pagefind-ignore>
@@ -231,12 +237,12 @@ const ledSentence =
         Following saves them on this device. You can also
         {" "}<a href={`/feeds/legislators/${slug}.xml`} class="underline">get updates in a feed reader</a>.
       </p>
-      {share && <EmbedCode path={`/embed/legislators/${slug}/`} title={`${person.name} on Badger Politics`} height={320} />}
+
     </div>
 
     {glance.length > 0 && (
-      <section class="p-glance sheet flex flex-col gap-4 p-5 sm:px-8 sm:py-7" aria-labelledby="glance-heading">
-        <div class="flex flex-col gap-1">
+      <section class="p-glance sheet grid gap-4 p-5 sm:grid-cols-2 sm:p-6" aria-labelledby="glance-heading">
+        <div class="flex flex-col gap-1 sm:col-span-2">
           <h2 id="glance-heading" class="t-section">At a Glance</h2>
           <p class="text-small text-granite">This session's record, each number next to how the rest of the {chamber} compares.</p>
         </div>
@@ -277,22 +283,21 @@ const ledSentence =
       {sitting && election && ballot.kind !== "future" && (
         <section class="flex flex-col gap-1.5" aria-labelledby="ballot-heading">
           <h2 id="ballot-heading" class="t-label text-[1.1875rem]">November {election.cycle_year} Ballot</h2>
-          {ballot.kind === "on-ballot" && <p>They're on the ballot.</p>}
-          {ballot.kind === "not-running" && <p>They're not on the November ballot.</p>}
-          {ballot.kind === "pending" && <p>The candidate list isn't posted yet.</p>}
+          <ElectionNotice year={election.cycle_year} certified={history.some((h) => h.year === election.cycle_year)} />
+          <p>{ballotLabel(ballot)}.</p>
           {opponents.length > 0 && (
             <p>
-              {ballot.kind === "on-ballot" ? "Running against them" : "Candidates"}:{" "}
+              {electionStatus(election.cycle_year).phase === "held" ? "Other listed candidates" : ballot.kind === "on-ballot" ? "Running against them" : "Candidates"}:{" "}
               {opponents.map((o, i) => {
                 const pid = personIdByName(o.name);
                 return <>{i > 0 && "; "}{pid ? <a href={`/legislators/${personSlug(pid)}/`} class="underline">{o.name}</a> : o.name}{o.party ? `, ${partyWord(o.party)}` : ""}</>;
               })}.
             </p>
           )}
-          {openPrimaries.length > 0 && (
+          {electionStatus(election.cycle_year).phase !== "held" && openPrimaries.length > 0 && (
             <p>The {openPrimaries.join(" and ")} primary had no printed candidate, so a write-in nominee may also be on the ballot. The certified results don't name one.</p>
           )}
-          {ballot.kind === "on-ballot" && opponents.length === 0 && openPrimaries.length === 0 && (
+          {electionStatus(election.cycle_year).phase !== "held" && ballot.kind === "on-ballot" && opponents.length === 0 && openPrimaries.length === 0 && (
             <p>{ballotPhase() === "general" ? "No other candidate is on the November ballot." : "No one else has qualified so far."}</p>
           )}
           <p class="text-fine text-granite">
@@ -664,16 +669,16 @@ const ledSentence =
             : "No [[roll-call|roll call]] votes are on record for them."} />
         </p>
         {voteTotal > 0 && <div
-          class="max-h-[32rem] max-w-[47.5rem] overflow-y-auto border-y border-rule scroll-body scroll-on-paper"
+          class="max-w-[47.5rem] border-y border-rule"
           role="region"
           tabindex="0"
           aria-label="Recent votes"
         >
           <ul class="flex flex-col py-1">
-            {votes.slice(0, 200).map((v) => <VoteRow v={v} />)}
+            {votes.slice(0, 10).map((v) => <VoteRow v={v} />)}
           </ul>
         </div>}
-        {voteTotal > votes.length && (
+        {voteTotal > 10 && (
           <p>
             <a href={`${recordBase}/votes/1/`} class="inline-flex min-h-11 items-center font-bold underline">
               See all {voteTotal.toLocaleString()} votes
@@ -688,6 +693,8 @@ const ledSentence =
           </p>
         )}
       </section>
+
+      {share && <EmbedCode path={`/embed/legislators/${slug}/`} title={`${person.name} on Badger Politics`} height={320} />}
 
       <div class="lg:hidden">
         <TermsOnPage terms={terms} />

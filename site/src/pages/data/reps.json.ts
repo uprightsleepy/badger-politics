@@ -2,6 +2,7 @@
 import type { APIRoute } from "astro";
 import { sittingPeople } from "../../lib/db";
 import { personSlug } from "../../lib/format";
+import { portraitSrc } from "../../lib/portraits";
 import type { RepSlim } from "../../lib/wire";
 
 export const GET: APIRoute = () => {
@@ -14,7 +15,7 @@ export const GET: APIRoute = () => {
       slug: personSlug(p.id),
       // 131 of 132 sitting members have an official portrait; the odd one
       // out falls back to initials rather than a broken image
-      image: p.image_url,
+      image: portraitSrc(p.image_url) ?? null,
     };
     if (p.chamber === "lower" && p.district != null) assembly[p.district] = entry;
     if (p.chamber === "upper" && p.district != null) senate[p.district] = entry;
