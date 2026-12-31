@@ -62,7 +62,7 @@ with sqlite3.connect("../data/wi.sqlite") as db:
     db.executescript(pathlib.Path("importer/schema.sql").read_text(encoding="utf-8"))'
 if [[ $1 == --ci ]]; then
   # Keep the Python test inputs identical to run and resume until those checks pass.
-  (cd "$repo" && git ls-files -z --cached --others --exclude-standard -- site infra \
+  (cd "$repo" && git ls-files -z --cached --others --exclude-standard -- site infra firebase.json \
     | tar --null --verbatim-files-from --no-recursion -T - -cf - | tar -xf - -C "$work")
   (cd ../infra && tofu init -backend=false && tofu validate && tofu fmt -check -recursive)
   cd ../site
