@@ -6,11 +6,13 @@ import Base from "../layouts/Base.astro";
 import { localBodies, meta } from "../lib/db";
 import { PLACES_KEY } from "../lib/placesKey";
 import { fmtDate } from "../lib/format";
+import { coverage, integrityChecks, shownThrough } from "../lib/coverage";
 const dataThrough = meta().data_through;
 const pulledOn = meta().imported_at?.slice(0, 10);
 const cities = localBodies().map((b) => b.city).sort((a, b) => a.localeCompare(b));
 const cityList = cities.length < 3 ? cities.join(" and ") : `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
 const SOURCES: [string, string][] = [
+  ["coverage", "What we hold right now"],
   ["bills", "Bills, votes and hearings"],
   ["lawmakers", "State lawmakers"],
   ["districts", "Elections and districts"],
@@ -27,6 +29,7 @@ const SECTIONS: [string, string][] = [
   ["contact", "Contact and corrections"],
 ];
 const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
+const checkRun = integrityChecks();
 ---
 
 <Base title="About" description="Every data source behind Badger Politics, the checks each one passes, and how to get corrections." layout="wide">
@@ -38,8 +41,9 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
         Read what your lawmakers did, how they voted, and where their campaign money came from—with the official records linked.
       </p>
       <p>
-        Built from official public records. The database was built{pulledOn && <> <strong>{fmtDate(pulledOn)}</strong></>}.
-        {dataThrough && <> The Legislature's newest recorded action is from <strong>{fmtDate(dataThrough)}</strong>. Source coverage varies; a recent database build does not mean every source was checked on that day.</>}
+        Built from official public records.
+        {dataThrough && <> The Legislature's newest recorded action is from <strong>{fmtDate(dataThrough)}</strong>.</>}
+        {" "}<a href="#coverage" class="underline">What we hold right now</a> lists every source with the date its own records run through.
       </p>
       <p>
         There are no accounts, no tracking cookies and no ads. <a href="/my-reps/" class="underline">Find your lawmakers</a> keeps
@@ -73,6 +77,48 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
         <p>
           Each kind of record on this site has one official source, and every page links back to it so you
           can check our work.
+        </p>
+
+        <h3 id="coverage" class="t-question">What We Hold Right Now</h3>
+        <p>
+          The database behind this site was built{pulledOn && <> <strong>{fmtDate(pulledOn)}</strong></>}. A build date is not a check date:
+          each source below says how far its own records run. Counts are rows in our database, not the publisher's totals.
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-small">
+            <caption class="sr-only">Sources, what we hold from each, the date their records run through, and how many records</caption>
+            <thead>
+              <tr class="border-b border-rule text-left">
+                <th scope="col" class="py-2 pr-3 font-bold">Source</th>
+                <th scope="col" class="py-2 pr-3 font-bold">What we hold</th>
+                <th scope="col" class="py-2 pr-3 font-bold">Records through</th>
+                <th scope="col" class="py-2 font-bold">Records</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coverage().map((s) => (
+                <tr class="border-b border-rule align-top">
+                  <th scope="row" class="py-2 pr-3 font-normal">
+                    <a href={s.url} class="underline">{s.name}</a>
+                    {" "}<a href={s.anchor} class="text-fine underline">method</a>
+                  </th>
+                  <td class="py-2 pr-3">{s.holds}{s.stateNote && <> <span class="text-granite">{s.stateNote}</span></>}</td>
+                  <td class="py-2 pr-3 whitespace-nowrap">
+                    {shownThrough(s)
+                      ? <>{s.throughLabel === "Records through" ? "" : `${s.throughLabel} `}{shownThrough(s)}</>
+                      : <span class="text-granite">No date</span>}
+                  </td>
+                  <td class="py-2 whitespace-nowrap">
+                    {s.state === "none" ? <span class="text-granite">No records</span> : `${s.count.toLocaleString()} ${s.countLabel}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-small text-granite">
+          What these numbers include: rows in the site's database for each source. A source marked retained is served from the
+          last verified pull. Machine-readable copy: <a href="/data/coverage.json" class="underline">/data/coverage.json</a>.
         </p>
 
         <h3 id="bills" class="t-question">Bills, Votes and Hearings</h3>
@@ -222,6 +268,22 @@ const LIST = "flex list-disc flex-col gap-2 pl-5 marker:text-granite";
 
       <section id="checks" class="flex flex-col gap-4" aria-labelledby="checks-heading">
         <details class="rounded-xl border border-rule p-4"><summary class="min-h-11 cursor-pointer"><h2 id="checks-heading" class="t-section">Checks the Data Must Pass</h2></summary><div class="mt-3 flex flex-col gap-4">
+        {checkRun ? (
+          <div>
+            <p>
+              <strong>Results on this database.</strong> {checkRun.checks.length} checks ran {fmtDate(checkRun.checkedAt.slice(0, 10))}
+              {" "}and {checkRun.passed ? "all passed" : `${checkRun.checks.filter((c) => !c.ok).length} failed`}. A build whose checks
+              fail is never published, so a live site always shows a passing set.
+            </p>
+            <ul class={LIST}>
+              {checkRun.checks.map((c) => (
+                <li><strong>{c.ok ? "Passed" : `Failed (${c.issues})`}:</strong> {c.label}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p>Check results were not recorded for this build.</p>
+        )}
         <ul class={LIST}>
           <li>
             <strong>Integrity checks gate every update.</strong> If any check fails, the site simply isn't

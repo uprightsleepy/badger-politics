@@ -54,7 +54,7 @@ test("every source resolves with its own newest record date and count", t => {
   assert.equal(byId.roster.count, 1);
   assert.equal(byId.fec.through, null);
   assert.equal(byId.congress.state, "none");
-  assert.equal(byId.congress.stateNote, "Not in this build.");
+  assert.equal(byId.congress.stateNote, "No records in this build.");
   assert.equal(byId.legiscan, undefined);
   for (const s of coverage()) assert.ok(s.anchor.startsWith("#"), `${s.id} links to its About section`);
 });

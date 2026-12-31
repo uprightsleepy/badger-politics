@@ -32,7 +32,7 @@ const source = (d: Draft): Source => {
     throughLabel: "Records through",
     ...d,
     state,
-    stateNote: d.stateNote ?? (state === "none" ? "Not in this build." : undefined),
+    stateNote: d.stateNote ?? (state === "none" ? "No records in this build." : undefined),
   };
 };
 
@@ -130,7 +130,7 @@ export const coverage = once((): Source[] => {
       state: census ? "fixed" : "none",
       stateNote: census
         ? `A fixed release on the ${census.map_year} district map; it changes only when a new release is adopted.`
-        : "Not in this build.",
+        : "No records in this build.",
     }),
     source({
       id: "courts", name: "Court challenges", anchor: "#bills",
